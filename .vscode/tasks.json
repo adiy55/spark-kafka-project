@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Python: clean imports",
+      "type": "shell",
+      "command": "uv run --locked ruff check --fix src docker",
+      "problemMatcher": []
+    },
+    {
+      "label": "Python: format",
+      "type": "shell",
+      "command": "uv run --locked ruff format src docker",
+      "problemMatcher": []
+    },
+    {
+      "label": "Python: lint",
+      "type": "shell",
+      "command": "uv run --locked pylint 'src/**/*.py' 'docker/*.py'",
+      "problemMatcher": []
+    },
+    {
+      "label": "Python: typecheck",
+      "type": "shell",
+      "command": "uv run --locked pyright",
+      "problemMatcher": []
+    }
+  ]
+}

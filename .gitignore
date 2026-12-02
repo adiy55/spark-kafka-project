@@ -211,6 +211,13 @@ tempCodeRunnerFile.py
 # Ruff stuff:
 .ruff_cache/
 
+# Local Spark runtime files and task scratch space
+work/
+data/
+spark-warehouse/
+metastore_db/
+derby.log
+
 # PyPI configuration file
 .pypirc
 

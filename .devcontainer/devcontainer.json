@@ -1,0 +1,22 @@
+{
+  "name": "Spark Kafka Project",
+  "dockerComposeFile": "../docker-compose.yaml",
+  "service": "pyspark",
+  "workspaceFolder": "/workspace",
+  "overrideCommand": false,
+  "shutdownAction": "none",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-python.pylint",
+        "charliermarsh.ruff",
+        "ms-toolsai.jupyter"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python"
+      }
+    }
+  }
+}
