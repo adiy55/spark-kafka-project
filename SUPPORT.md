@@ -1,4 +1,4 @@
-# Troubleshooting
+# Support and troubleshooting
 
 ## `NoSuchBucket`: The specified bucket does not exist
 
@@ -34,3 +34,17 @@ bash scripts/run.sh
 ```
 
 Spark creates the paths inside the bucket when writing; no image rebuild is needed.
+
+## After changing runtime versions
+
+For an existing Hive 3 installation, follow the README's
+[upgrade steps](README.md#upgrading-from-hive-3) before rebuilding.
+
+Changes to Python, Spark, connector JARs or Spark/Hive configuration need a rebuild:
+
+```bash
+docker compose up -d --build pyspark hive-metastore
+```
+
+The first Hive query downloads matching client JARs; later starts reuse the
+`spark-ivy` volume. Python source edits use the project mount and need no rebuild.

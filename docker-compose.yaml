@@ -23,7 +23,7 @@ services:
       - "127.0.0.1:${SPARK_UI_PORT:-4040}:4040"
     volumes:
       - .:/workspace
-      - spark-ivy:/root/.ivy2
+      - spark-ivy:/root/.ivy2.5.2
       - spark-checkpoints:/checkpoints
     depends_on:
       kafka:
@@ -113,8 +113,6 @@ services:
 
   hive-metastore:
     image: spark-kafka-project-metastore:dev
-    # The course-compatible Apache Hive 3.1.3 image uses amd64.
-    platform: linux/amd64
     build:
       context: .
       target: hive-metastore
@@ -135,8 +133,8 @@ services:
       retries: 18
       start_period: 30s
 
-# Hive 3.1 canonicalizes metastore hostnames; underscores in Compose's default
-# network name produce an invalid thrift URI.
+# Keep metastore hostnames valid in thrift URIs by using a network name without
+# underscores.
 networks:
   default:
     name: ${COMPOSE_PROJECT_NAME:-spark-kafka-project}-network

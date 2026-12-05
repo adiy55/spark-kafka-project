@@ -8,17 +8,17 @@
   <dependencies>
     <dependency>
       <groupId>org.apache.spark</groupId>
-      <artifactId>spark-sql-kafka-0-10_2.12</artifactId>
-      <version>3.5.10</version>
+      <artifactId>spark-sql-kafka-0-10_2.13</artifactId>
+      <version>4.3.0</version>
       <!-- These are already supplied by PySpark; avoid duplicate runtime JARs. -->
       <exclusions>
-        <exclusion><groupId>org.apache.spark</groupId><artifactId>spark-sql_2.12</artifactId></exclusion>
+        <exclusion><groupId>org.apache.spark</groupId><artifactId>spark-sql_2.13</artifactId></exclusion>
       </exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.hadoop</groupId>
       <artifactId>hadoop-aws</artifactId>
-      <version>3.3.4</version>
+      <version>3.5.0</version>
       <exclusions>
         <exclusion><groupId>org.apache.hadoop</groupId><artifactId>hadoop-common</artifactId></exclusion>
       </exclusions>
@@ -44,12 +44,12 @@
                 <artifactItem>
                   <groupId>org.apache.hadoop</groupId>
                   <artifactId>hadoop-aws</artifactId>
-                  <version>3.1.0</version>
+                  <version>3.4.1</version>
                 </artifactItem>
                 <artifactItem>
-                  <groupId>com.amazonaws</groupId>
-                  <artifactId>aws-java-sdk-bundle</artifactId>
-                  <version>1.11.271</version>
+                  <groupId>software.amazon.awssdk</groupId>
+                  <artifactId>bundle</artifactId>
+                  <version>2.24.6</version>
                 </artifactItem>
               </artifactItems>
             </configuration>

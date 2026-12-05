@@ -8,7 +8,8 @@
   <property><name>datanucleus.schema.autoCreateAll</name><value>false</value></property>
   <property><name>hive.metastore.warehouse.dir</name><value>s3a://spark/warehouse</value></property>
   <property><name>fs.s3a.endpoint</name><value>http://rustfs:9000</value></property>
+  <property><name>fs.s3a.endpoint.region</name><value>us-east-1</value></property>
   <property><name>fs.s3a.path.style.access</name><value>true</value></property>
   <property><name>fs.s3a.connection.ssl.enabled</name><value>false</value></property>
-  <property><name>fs.s3a.aws.credentials.provider</name><value>com.amazonaws.auth.EnvironmentVariableCredentialsProvider</value></property>
+  <property><name>fs.s3a.aws.credentials.provider</name><value>software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsProvider</value></property>
 </configuration>

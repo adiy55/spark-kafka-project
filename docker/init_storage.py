@@ -23,7 +23,7 @@ for attempt in range(60):
     try:
         client.list_buckets()
         break
-    except (EndpointConnectionError, ClientError):
+    except EndpointConnectionError, ClientError:
         if attempt == 59:
             raise
         time.sleep(2)

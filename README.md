@@ -1,11 +1,16 @@
 # spark-kafka-project
 
-PySpark 3.5.10 project using Python 3.10, Kafka, RustFS, and Hive Metastore
-backed by PostgreSQL. Python dependencies are managed with uv.
+PySpark 4.3.0 project using Python 3.14, Kafka, RustFS, and Hive Metastore
+4.1.0 backed by PostgreSQL. Python dependencies are managed with uv.
+Spark uses Java 21; the standalone Hive metastore uses Java 17. Both custom
+images build natively on Apple Silicon and AMD64.
 
 ## Setup
 
 Requires Docker with Compose.
+
+For an existing Hive 3 installation, follow the [upgrade steps](#upgrading-from-hive-3)
+before starting the new images.
 
 ```bash
 cp .env.example .env
@@ -45,7 +50,7 @@ running the module.
 Host ports can be changed in `.env`. The `spark` bucket is created automatically;
 Hive table files are stored under `s3a://spark/warehouse`.
 
-See [troubleshooting](TROUBLESHOOTING.md) for missing-bucket errors and creation steps.
+See [support and troubleshooting](SUPPORT.md) for missing-bucket errors and creation steps.
 
 ## VS Code
 
@@ -62,6 +67,24 @@ uv run --locked pylint 'src/**/*.py' 'docker/*.py'
 uv run --locked pyright
 ```
 
+## Upgrading from Hive 3
+
+When upgrading an existing installation from Hive 3, back up the metastore first:
+
+```bash
+mkdir -p work/backups &&
+backup_path=$(mktemp work/backups/metastore-before-hive4.XXXXXX) &&
+docker compose exec -T postgres pg_dump -U hive -d metastore --format=custom \
+  > "$backup_path" &&
+docker compose exec -T postgres pg_restore --list < "$backup_path" > /dev/null &&
+docker compose up -d --build pyspark hive-metastore
+```
+
+Each run creates a separate backup and starts the upgrade only if the dump succeeds
+and its contents can be listed. Hive initializes a fresh database or upgrades
+existing metadata on startup. It does not delete your volumes. Rolling back Hive
+after a schema upgrade requires restoring the database backup as well as the old image.
+
 ## Runtime image and security checks
 
 Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
@@ -70,7 +93,7 @@ target, which excludes notebooks, lint/type-check tools, Node.js, and uv:
 
 ```bash
 docker build --pull --no-cache -t spark-kafka-project-pyspark:runtime .
-docker build --pull --no-cache --platform linux/amd64 --target hive-metastore \
+docker build --pull --no-cache --target hive-metastore \
   -t spark-kafka-project-metastore:dev .
 docker scout cves --only-severity critical,high spark-kafka-project-pyspark:runtime
 docker scout cves --only-severity critical,high spark-kafka-project-metastore:dev

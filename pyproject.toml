@@ -6,9 +6,9 @@ readme = "README.md"
 authors = [
     { name = "adiy55", email = "adiyafe55@gmail.com" }
 ]
-requires-python = ">=3.10,<3.11"
+requires-python = ">=3.14,<3.15"
 dependencies = [
-    "pyspark==3.5.10",
+    "pyspark==4.3.0",
     "kafka-python==2.3.2",
     "requests>=2.34,<3",
     "pyyaml>=6,<7",
@@ -20,8 +20,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     { include-group = "notebook" },
-    "ruff>=0.11,<1",
-    "pylint>=3.3,<4",
+    "ruff>=0.14,<1",
+    "pylint>=4,<5",
     "pyright[nodejs]>=1.1.400,<2",
     "boto3-stubs[s3]==1.44.16",
     "types-kafka-python==2.3.2.20260807",
@@ -29,18 +29,18 @@ dev = [
 ]
 notebook = [
     "jupyterlab>=4,<5",
-    "ipykernel>=6,<7",
+    "ipykernel>=7,<8",
 ]
 
 [project.scripts]
-spark-kafka-project = "spark_kafka_project:main"
+spark-kafka-project = "spark_kafka_project.main:main"
 
 [build-system]
-requires = ["uv_build>=0.12.1,<0.13.0"]
+requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py314"
 line-length = 88
 extend-exclude = ["work"]
 
@@ -48,7 +48,7 @@ extend-exclude = ["work"]
 select = ["I", "F401"]
 
 [tool.pylint.main]
-py-version = "3.10"
+py-version = "3.14"
 source-roots = ["src"]
 ignore-paths = ["^work/", "^[.]venv/"]
 persistent = false
@@ -59,6 +59,6 @@ max-line-length = 88
 [tool.pyright]
 include = ["src", "docker"]
 exclude = [".venv", "work", "**/__pycache__"]
-pythonVersion = "3.10"
+pythonVersion = "3.14"
 typeCheckingMode = "basic"
 useLibraryCodeForTypes = true
