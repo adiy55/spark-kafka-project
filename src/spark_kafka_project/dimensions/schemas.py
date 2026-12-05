@@ -12,3 +12,11 @@ CAR_COLORS_SCHEMA = (
     .add("color_id", T.IntegerType(), nullable=False)
     .add("color_name", T.StringType(), nullable=False)
 )
+
+CAR_SCHEMA = (
+    T.StructType()
+    .add("car_id", T.IntegerType(), nullable=False)
+    .add("driver_id", T.IntegerType(), nullable=False)
+    .add("model_id", T.IntegerType(), nullable=False)
+    .add("color_id", T.IntegerType(), nullable=False)
+)

@@ -2,3 +2,5 @@ DIMENSIONS_S3_PATH = "s3a://spark/data/dims"
 CAR_MODELS_S3_PATH = f"{DIMENSIONS_S3_PATH}/car_models"
 CAR_COLORS_S3_PATH = f"{DIMENSIONS_S3_PATH}/car_colors"
 CARS_S3_PATH = f"{DIMENSIONS_S3_PATH}/cars"
+
+KAFKA_SENSORS_SAMPLE_TOPIC = "sensors-sample"

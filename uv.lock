@@ -1383,6 +1383,7 @@ dependencies = [
     { name = "pyspark" },
     { name = "pyyaml" },
     { name = "requests" },
+    { name = "uuid7-standard" },
 ]
 
 [package.dev-dependencies]
@@ -1408,6 +1409,7 @@ requires-dist = [
     { name = "pyspark", specifier = "==3.5.10" },
     { name = "pyyaml", specifier = ">=6,<7" },
     { name = "requests", specifier = ">=2.34,<3" },
+    { name = "uuid7-standard", specifier = ">=1.1.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -1571,6 +1573,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e3/05/b17359e1cefb4f909b5e40b1b90a496d987258916dbbf88e842c729f510e/urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63", size = 458972, upload-time = "2026-09-15T19:29:36.253Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3", size = 135717, upload-time = "2026-09-15T19:29:34.577Z" },
+]
+
+[[package]]
+name = "uuid7-standard"
+version = "1.1.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/59/d4/434537cb478e2b8e5aa47c93ca6a8cb744fa05331fa1c3979e5d08666743/uuid7_standard-1.1.2.tar.gz", hash = "sha256:14cf739a37a1e6e85cff4c7460bd3f6bf4c48c1e44ce19a0857b08e172352c26", size = 2428, upload-time = "2026-09-06T18:03:25.837Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e1/41/4495f1228e298d656340c39d3aa4ceac54edb923d728210e79f4c329fa5c/uuid7_standard-1.1.2-py3-none-any.whl", hash = "sha256:aa1520e9d2fb51cba45073e20d7ca56812c46e0f38848eaa2f6cd530368522d3", size = 2816, upload-time = "2026-09-06T18:03:26.531Z" },
 ]
 
 [[package]]
