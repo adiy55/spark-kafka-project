@@ -1,7 +1,10 @@
 import random
 
-from core.number_generator import RandomNumberGenerator, UniqueNumberGenerator
-from models.car import Car
+from spark_kafka_project.core.number_generator import (
+    RandomNumberGenerator,
+    UniqueNumberGenerator,
+)
+from spark_kafka_project.models.car import Car
 
 
 class CarsGenerator:

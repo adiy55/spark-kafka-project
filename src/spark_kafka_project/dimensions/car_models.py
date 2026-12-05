@@ -1,6 +1,8 @@
-from core.spark_session_builder import build_spark_session
 from pyspark.sql import Row
 from pyspark.sql import types as T
+
+from spark_kafka_project.config import DIMENSIONS_S3_PATH
+from spark_kafka_project.core.spark_session_builder import build_spark_session
 
 spark = build_spark_session("car_models")
 
@@ -25,7 +27,7 @@ car_models_df = spark.createDataFrame(
 )
 
 car_models_df.write.format("parquet").mode("overwrite").save(
-    "s3a://spark/data/dims/car_models"
+    f"{DIMENSIONS_S3_PATH}/car_models"
 )
 
 spark.stop()

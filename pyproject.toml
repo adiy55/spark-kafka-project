@@ -60,4 +60,3 @@ exclude = [".venv", "work", "**/__pycache__"]
 pythonVersion = "3.10"
 typeCheckingMode = "basic"
 useLibraryCodeForTypes = true
-extraPaths = ["./src/spark_kafka_project"]
