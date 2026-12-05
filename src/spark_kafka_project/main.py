@@ -1,6 +1,7 @@
 from pyspark.sql import SparkSession
 
 from spark_kafka_project.core.spark_session_builder import build_spark_session
+from spark_kafka_project.data_processing.data_enrichment import DataEnrichment
 from spark_kafka_project.data_processing.data_generator import DataGenerator
 from spark_kafka_project.dimensions.cars_generator import CarsGenerator
 from spark_kafka_project.dimensions.model_creation import ModelCreation
@@ -23,7 +24,13 @@ def run_data_processing(
     kafka_settings: KafkaSettings,
 ) -> None:
     data_generator = DataGenerator(spark_session, storage_settings, kafka_settings)
-    data_generator.run()
+    data_enrichment = DataEnrichment(spark_session, storage_settings, kafka_settings)
+
+    try:
+        data_enrichment.run()
+        data_generator.run()
+    finally:
+        data_enrichment.cleanup()
 
 
 def main() -> None:
