@@ -1,6 +1,6 @@
+from core.spark_session_builder import build_spark_session
 from pyspark.sql import Row
 from pyspark.sql import types as T
-from spark_session_builder import build_spark_session
 
 spark = build_spark_session("car_models")
 
