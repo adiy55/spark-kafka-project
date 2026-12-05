@@ -18,11 +18,20 @@ Open JupyterLab at http://localhost:8888 using the token from the logs.
 Open the RustFS console at http://localhost:9001 using the credentials in `.env`.
 Open Kafdrop at http://localhost:9003 to browse Kafka topics and messages.
 
-The project is mounted at `/workspace`. Run the starter with:
+The project is mounted at `/workspace`. From your computer, sync dependencies
+and run the main job inside the running development container with:
 
 ```bash
-docker compose exec pyspark spark-kafka-project
+bash scripts/run.sh
 ```
+
+The script enters the existing `pyspark` container, uses the lockfile, and stops
+if dependency synchronization fails. Start the containers first using the setup
+command above.
+
+If you are already in the container terminal, run
+`uv run --locked python -m spark_kafka_project.main`; uv syncs dependencies before
+running the module.
 
 ## Connections
 
@@ -33,8 +42,10 @@ docker compose exec pyspark spark-kafka-project
 | RustFS S3 | `http://localhost:9000` | `http://rustfs:9000` |
 | Hive Metastore | `thrift://localhost:9083` | `thrift://hive-metastore:9083` |
 
-Host ports can be changed in `.env`. The `lake` bucket is created automatically;
-Hive table files are stored under `s3a://lake/warehouse`.
+Host ports can be changed in `.env`. The `spark` bucket is created automatically;
+Hive table files are stored under `s3a://spark/warehouse`.
+
+See [troubleshooting](TROUBLESHOOTING.md) for missing-bucket errors and creation steps.
 
 ## VS Code
 

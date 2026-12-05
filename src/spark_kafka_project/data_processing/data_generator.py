@@ -5,25 +5,33 @@ import uuid7
 from kafka import KafkaProducer
 from pyspark.sql import DataFrame, Row, SparkSession
 
-from spark_kafka_project.config import CARS_S3_PATH, KAFKA_SENSORS_SAMPLE_TOPIC
 from spark_kafka_project.core.number_generator import RandomNumberGenerator
-
-KAFKA_BROKER = "localhost:9092"
+from spark_kafka_project.settings import KafkaSettings, StorageSettings
 
 
 class DataGenerator:
-    def __init__(self, spark_session: SparkSession):
+    def __init__(
+        self,
+        spark_session: SparkSession,
+        storage_settings: StorageSettings,
+        kafka_settings: KafkaSettings,
+    ):
         self._spark = spark_session
+        self._storage_settings = storage_settings
+        self._kafka_settings = kafka_settings
+
         self._speed_generator = RandomNumberGenerator(min=0, max=200)
         self._rpm_generator = RandomNumberGenerator(min=0, max=8000)
         self._gear_generator = RandomNumberGenerator(min=1, max=7)
 
-    def execute(self):
-        cars_df: DataFrame = self._spark.read.parquet(CARS_S3_PATH)
+    def run(self):
+        cars_df: DataFrame = self._spark.read.parquet(
+            self._storage_settings.cars_s3_path
+        )
         cars_list: list[Row] = cars_df.collect()
 
         producer = KafkaProducer(
-            bootstrap_servers=KAFKA_BROKER,
+            bootstrap_servers=self._kafka_settings.kafka_bootstrap_servers,
             value_serializer=lambda msg: json.dumps(msg).encode("utf-8"),
         )
 
@@ -31,7 +39,10 @@ class DataGenerator:
             while True:
                 for row in cars_list:
                     event_data = self._build_event_data(row)
-                    producer.send(KAFKA_SENSORS_SAMPLE_TOPIC, value=event_data)
+                    producer.send(
+                        self._kafka_settings.kafka_sensors_sample_topic,
+                        value=event_data,
+                    )
                 producer.flush()
                 time.sleep(1)  # sleep for 1 second
         finally:
@@ -41,8 +52,8 @@ class DataGenerator:
         uid_v7 = uuid7.create()
         timestamp = uuid7.time(uid_v7)  # extract creation datetime
         event_data = {
-            "event_id": uid_v7,
-            "event_time": timestamp,
+            "event_id": str(uid_v7),
+            "event_time": timestamp.isoformat(),  # utc
             "car_id": car.car_id,
             "speed": next(self._speed_generator),
             "rpm": next(self._rpm_generator),

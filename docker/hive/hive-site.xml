@@ -6,7 +6,7 @@
   <property><name>javax.jdo.option.ConnectionPassword</name><value>${env.POSTGRES_PASSWORD}</value></property>
   <property><name>hive.metastore.schema.verification</name><value>true</value></property>
   <property><name>datanucleus.schema.autoCreateAll</name><value>false</value></property>
-  <property><name>hive.metastore.warehouse.dir</name><value>s3a://lake/warehouse</value></property>
+  <property><name>hive.metastore.warehouse.dir</name><value>s3a://spark/warehouse</value></property>
   <property><name>fs.s3a.endpoint</name><value>http://rustfs:9000</value></property>
   <property><name>fs.s3a.path.style.access</name><value>true</value></property>
   <property><name>fs.s3a.connection.ssl.enabled</name><value>false</value></property>

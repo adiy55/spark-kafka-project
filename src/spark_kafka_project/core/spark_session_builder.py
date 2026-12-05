@@ -1,7 +1,7 @@
 from pyspark.sql import SparkSession
 
 
-def build_spark_session(app_name: str) -> SparkSession:
+def build_spark_session(app_name: str = "my-spark-app") -> SparkSession:
     """
     Build and return a SparkSession with the specified app name.
 

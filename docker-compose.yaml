@@ -53,7 +53,14 @@ services:
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
-      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, kafka:19092, --list]
+      test:
+        [
+          CMD,
+          /opt/kafka/bin/kafka-topics.sh,
+          --bootstrap-server,
+          kafka:19092,
+          --list,
+        ]
       interval: 30s
       timeout: 10s
       retries: 12
@@ -87,7 +94,7 @@ services:
     command: [python, /usr/local/bin/init_storage.py]
     environment:
       <<: *storage-environment
-      S3_BUCKET: lake
+      S3_BUCKET: spark
     depends_on: [rustfs]
 
   postgres:

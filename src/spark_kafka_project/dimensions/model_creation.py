@@ -1,15 +1,17 @@
 from pyspark.sql import Row, SparkSession
 
-from spark_kafka_project.config import (
-    CAR_COLORS_S3_PATH,
-    CAR_MODELS_S3_PATH,
-)
 from spark_kafka_project.dimensions.schemas import CAR_COLORS_SCHEMA, CAR_MODELS_SCHEMA
+from spark_kafka_project.settings import StorageSettings
 
 
 class ModelCreation:
-    def __init__(self, spark_session: SparkSession):
+    def __init__(self, spark_session: SparkSession, storage_settings: StorageSettings):
         self._spark = spark_session
+        self._storage_settings = storage_settings
+
+    def run(self) -> None:
+        self.create_car_models_dimension()
+        self.create_car_colors_dimension()
 
     def create_car_models_dimension(self) -> None:
         car_models_df = self._spark.createDataFrame(
@@ -25,7 +27,9 @@ class ModelCreation:
             schema=CAR_MODELS_SCHEMA,
         )
 
-        car_models_df.write.format("parquet").mode("overwrite").save(CAR_MODELS_S3_PATH)
+        car_models_df.write.format("parquet").mode("overwrite").save(
+            self._storage_settings.car_models_s3_path
+        )
 
     def create_car_colors_dimension(self) -> None:
         car_colors_df = self._spark.createDataFrame(
@@ -41,4 +45,6 @@ class ModelCreation:
             schema=CAR_COLORS_SCHEMA,
         )
 
-        car_colors_df.write.format("parquet").mode("overwrite").save(CAR_COLORS_S3_PATH)
+        car_colors_df.write.format("parquet").mode("overwrite").save(
+            self._storage_settings.car_colors_s3_path
+        )
