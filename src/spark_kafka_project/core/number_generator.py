@@ -1,5 +1,10 @@
 import random
 
+"""
+ASSUMPTION: The numbers generated do not have leading zeros! This is because they will
+            be truncated and end up shorter than the specified number of digits. 
+"""
+
 
 class RandomNumberGenerator:
     def __init__(self, digits: int, seed: int = 42):

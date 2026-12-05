@@ -1,5 +1,7 @@
 import random
 
+from pyspark.sql import SparkSession
+
 from spark_kafka_project.core.number_generator import (
     RandomNumberGenerator,
     UniqueNumberGenerator,
@@ -8,7 +10,8 @@ from spark_kafka_project.models.car import Car
 
 
 class CarsGenerator:
-    def __init__(self):
+    def __init__(self, spark_session: SparkSession):
+        self._spark = spark_session
         self._gen_7_uid = UniqueNumberGenerator(digits=7)
         self._gen_9_id = RandomNumberGenerator(digits=9)
 
@@ -16,7 +19,6 @@ class CarsGenerator:
         return [self._generate_car() for _ in range(batch_size)]
 
     def _generate_car(self) -> Car:
-        # no leading zeros to since they're truncated (e.g. 0001234 becomes 1234)
         car_id = next(self._gen_7_uid)
 
         driver_id = next(self._gen_9_id)
