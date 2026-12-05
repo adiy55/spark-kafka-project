@@ -1,7 +1,8 @@
 import json
 import time
+import uuid
+from datetime import datetime, timezone
 
-import uuid7
 from kafka import KafkaProducer
 from pyspark.sql import DataFrame, Row, SparkSession
 
@@ -49,11 +50,14 @@ class DataGenerator:
             producer.close()
 
     def _build_event_data(self, car: Row) -> dict:
-        uid_v7 = uuid7.create()
-        timestamp = uuid7.time(uid_v7)  # extract creation datetime
+        uid = uuid.uuid7()
+
+        # fromtimestamp expects seconds, but uid.time is in milliseconds
+        timestamp = datetime.fromtimestamp(uid.time / 1000, tz=timezone.utc).isoformat()
+
         event_data = {
-            "event_id": str(uid_v7),
-            "event_time": timestamp.isoformat(),  # utc
+            "event_id": str(uid),
+            "event_time": timestamp,
             "car_id": car.car_id,
             "speed": next(self._speed_generator),
             "rpm": next(self._rpm_generator),
