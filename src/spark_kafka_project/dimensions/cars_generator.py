@@ -1,22 +1,22 @@
 import random
 
-from core.uid_generator import UIDGenerator
+from core.number_generator import RandomNumberGenerator, UniqueNumberGenerator
 from models.car import Car
 
 
 class CarsGenerator:
     def __init__(self):
-        self._gen_7_uid = UIDGenerator(digits=7)
-        self._gen_9_uid = UIDGenerator(digits=9)
+        self._gen_7_uid = UniqueNumberGenerator(digits=7)
+        self._gen_9_id = RandomNumberGenerator(digits=9)
 
     def generate_cars_batch(self, batch_size: int = 20) -> list[Car]:
         return [self._generate_car() for _ in range(batch_size)]
 
     def _generate_car(self) -> Car:
         # no leading zeros to since they're truncated (e.g. 0001234 becomes 1234)
-        car_id = self._gen_7_uid.next_id()
+        car_id = next(self._gen_7_uid)
 
-        driver_id = self._gen_9_uid.next_id()
+        driver_id = next(self._gen_9_id)
 
         model_id = random.randint(1, 7)
         color_id = random.randint(1, 7)
