@@ -1,6 +1,6 @@
 # spark-kafka-project
 
-PySpark 3.4.0 project using Python 3.10, Kafka, RustFS, and Hive Metastore
+PySpark 3.5.10 project using Python 3.10, Kafka, RustFS, and Hive Metastore
 backed by PostgreSQL. Python dependencies are managed with uv.
 
 ## Setup
@@ -50,6 +50,23 @@ uv run --locked ruff format --check src docker
 uv run --locked pylint 'src/**/*.py' 'docker/*.py'
 uv run --locked pyright
 ```
+
+## Runtime image and security checks
+
+Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
+`dev` dependency group. The default Docker build uses the `pyspark` runtime
+target, which excludes notebooks, lint/type-check tools, Node.js, and uv:
+
+```bash
+docker build --pull --no-cache -t spark-kafka-project-pyspark:runtime .
+docker build --pull --no-cache --platform linux/amd64 --target hive-metastore \
+  -t spark-kafka-project-metastore:dev .
+docker scout cves --only-severity critical,high spark-kafka-project-pyspark:runtime
+docker scout cves --only-severity critical,high spark-kafka-project-metastore:dev
+```
+
+See [security notes](docs/security.md) for compatibility constraints and remaining
+upstream vulnerabilities.
 
 ## Stop
 

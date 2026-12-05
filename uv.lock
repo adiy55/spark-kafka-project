@@ -1132,12 +1132,12 @@ nodejs = [
 
 [[package]]
 name = "pyspark"
-version = "3.4.0"
+version = "3.5.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "py4j" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e3/c9/3341c9ec67ee7ada69e0fa85236f29e2a59191a90b5d4a7dc723f17fdb0f/pyspark-3.4.0.tar.gz", hash = "sha256:167a23e11854adb37f8602de6fcc3a4f96fd5f1e323b9bb83325f38408c5aafd", size = 310816775, upload-time = "2023-04-13T18:47:01.524Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/b3/fa1d39278276c100ce77856abd1b55f9f2d5f6d763bf712acb4d5db9236a/pyspark-3.5.10.tar.gz", hash = "sha256:a1c89c22bd4ed5954441aa4bfc83227ba6a483a4b216785ee90d02e2a2b57017", size = 317942231, upload-time = "2026-11-22T22:10:43.698Z" }
 
 [[package]]
 name = "python-dateutil"
@@ -1379,8 +1379,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
-    { name = "ipykernel" },
-    { name = "jupyterlab" },
     { name = "kafka-python" },
     { name = "pyspark" },
     { name = "pyyaml" },
@@ -1390,20 +1388,24 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "boto3-stubs", extra = ["s3"] },
+    { name = "ipykernel" },
+    { name = "jupyterlab" },
     { name = "pylint" },
     { name = "pyright", extra = ["nodejs"] },
     { name = "ruff" },
     { name = "types-kafka-python" },
     { name = "types-pyyaml" },
 ]
+notebook = [
+    { name = "ipykernel" },
+    { name = "jupyterlab" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "boto3", specifier = "==1.44.16" },
-    { name = "ipykernel", specifier = ">=6,<7" },
-    { name = "jupyterlab", specifier = ">=4,<5" },
     { name = "kafka-python", specifier = "==2.3.2" },
-    { name = "pyspark", specifier = "==3.4.0" },
+    { name = "pyspark", specifier = "==3.5.10" },
     { name = "pyyaml", specifier = ">=6,<7" },
     { name = "requests", specifier = ">=2.34,<3" },
 ]
@@ -1411,11 +1413,17 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3-stubs", extras = ["s3"], specifier = "==1.44.16" },
+    { name = "ipykernel", specifier = ">=6,<7" },
+    { name = "jupyterlab", specifier = ">=4,<5" },
     { name = "pylint", specifier = ">=3.3,<4" },
     { name = "pyright", extras = ["nodejs"], specifier = ">=1.1.400,<2" },
     { name = "ruff", specifier = ">=0.11,<1" },
     { name = "types-kafka-python", specifier = "==2.3.2.20260807" },
     { name = "types-pyyaml", specifier = ">=6,<7" },
+]
+notebook = [
+    { name = "ipykernel", specifier = ">=6,<7" },
+    { name = "jupyterlab", specifier = ">=4,<5" },
 ]
 
 [[package]]

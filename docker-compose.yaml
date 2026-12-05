@@ -4,7 +4,7 @@ x-pyspark-image: &pyspark-image
   image: spark-kafka-project-pyspark:dev
   build:
     context: .
-    target: pyspark
+    target: pyspark-dev
 
 x-storage-environment: &storage-environment
   AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:?Copy .env.example to .env}
@@ -127,6 +127,12 @@ services:
       timeout: 5s
       retries: 18
       start_period: 30s
+
+# Hive 3.1 canonicalizes metastore hostnames; underscores in Compose's default
+# network name produce an invalid thrift URI.
+networks:
+  default:
+    name: ${COMPOSE_PROJECT_NAME:-spark-kafka-project}-network
 
 volumes:
   kafka-data:
