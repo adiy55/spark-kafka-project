@@ -96,7 +96,7 @@ separate checkpoints under `CHECKPOINTS_S3_PATH`. Enrichment writes to
 Host ports can be changed in `.env`. The `spark` bucket is created automatically;
 Hive table files are stored under `s3a://spark/warehouse`.
 
-See [support and troubleshooting](SUPPORT.md) for missing-bucket errors and creation steps.
+See [support and troubleshooting](docs/SUPPORT.md) for missing-bucket errors and creation steps.
 
 ## VS Code
 

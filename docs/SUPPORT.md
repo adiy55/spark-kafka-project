@@ -34,14 +34,14 @@ bash scripts/run.sh dimensions
 ```
 
 Then run the generator, enrichment, and alert detection in separate terminals
-as shown in the [README setup instructions](README.md#setup).
+as shown in the [README setup instructions](../README.md#setup).
 
 Spark creates the paths inside the bucket when writing; no image rebuild is needed.
 
 ## After changing runtime versions
 
 For an existing Hive 3 installation, follow the README's
-[upgrade steps](README.md#upgrading-from-hive-3) before rebuilding.
+[upgrade steps](../README.md#upgrading-from-hive-3) before rebuilding.
 
 Changes to Python, Spark, connector JARs or Spark/Hive configuration need a rebuild:
 
