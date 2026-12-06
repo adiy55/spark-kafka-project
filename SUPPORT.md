@@ -33,7 +33,8 @@ Then rerun:
 bash scripts/run.sh dimensions
 ```
 
-Then run the generator and enrichment in separate terminals as shown in the README.
+Then run the generator, enrichment, and alert detection in separate terminals
+as shown in the [README setup instructions](README.md#setup).
 
 Spark creates the paths inside the bucket when writing; no image rebuild is needed.
 

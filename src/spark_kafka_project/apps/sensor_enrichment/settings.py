@@ -16,17 +16,17 @@ class Settings(BaseSettings):
     kafka_sensors_sample_enriched_topic: str = Field(min_length=1)
 
     @property
-    def car_models_s3_path(self) -> str:
+    def car_models_path(self) -> str:
         return f"{self.dimensions_s3_path}/car_models"
 
     @property
-    def car_colors_s3_path(self) -> str:
+    def car_colors_path(self) -> str:
         return f"{self.dimensions_s3_path}/car_colors"
 
     @property
-    def cars_s3_path(self) -> str:
+    def cars_path(self) -> str:
         return f"{self.dimensions_s3_path}/cars"
 
     @property
-    def data_enrichment_checkpoint_s3_path(self) -> str:
+    def data_enrichment_checkpoint_path(self) -> str:
         return f"{self.checkpoints_s3_path}/sensors-enrichment"

@@ -33,11 +33,20 @@ bash scripts/run.sh dimensions
 This writes models, colors, and 20 cars under `DIMENSIONS_S3_PATH` (default
 `s3a://spark/data/dims`). The processing apps reuse these files across restarts.
 
+Alert detection reads enriched sensor samples and publishes anomalies to
+`KAFKA_ALERT_DATA_TOPIC`. If you already have a `.env` from an earlier setup,
+add this line before starting alert detection:
+
+```dotenv
+KAFKA_ALERT_DATA_TOPIC=alert-data
+```
+
 Then run the processing apps in separate terminals:
 
 ```bash
-bash scripts/run.sh sensor-generator   # Terminal 1
-bash scripts/run.sh sensor-enrichment  # Terminal 2
+bash scripts/run.sh sensor-generator    # Terminal 1
+bash scripts/run.sh sensor-enrichment   # Terminal 2
+bash scripts/run.sh alerting-detection  # Terminal 3
 ```
 
 The script enters the existing `pyspark` container and uses native uv to sync
@@ -50,27 +59,30 @@ To regenerate dimensions after processing has started:
 2. Let `sensor-enrichment` finish processing the remaining Kafka records with the
    current dimensions, then stop it with Ctrl+C before overwriting the files it reads.
 3. Run `bash scripts/run.sh dimensions` and wait for it to finish.
-4. Restart both processing apps with the commands above. Keep the existing
-   enrichment checkpoint so processing resumes at the saved Kafka offsets.
+4. Restart `sensor-generator` and `sensor-enrichment` with the commands above.
+   Keep the existing enrichment checkpoint so processing resumes at the saved
+   Kafka offsets. Alert detection can keep running while dimensions are regenerated.
 
 Start the containers first using the setup command above. `SPARK_UI_PORT` exposes
 container port 4040 for the first Spark app's UI. Concurrent apps automatically
 try subsequent UI ports, which are not published to the host.
 
 If you are already in the container terminal, use the native uv commands
-(run the two processing apps in separate terminals):
+(run each processing app in its own terminal):
 
 ```bash
 uv run --locked dimensions
 uv run --locked sensor-generator
 uv run --locked sensor-enrichment
+uv run --locked alerting-detection
 ```
 
 Under `src/spark_kafka_project/`, app code lives in `apps/` and shared data contracts
 live in `schemas/`, grouped into dimensions and sensors. All apps use the shared
 Spark defaults. Each app has its own `settings.py` defining only the fields and
-paths it uses. All read the same `.env`; only enrichment requires the checkpoint
-path and enriched output topic.
+paths it uses. All read the same `.env`. Enrichment and alert detection keep
+separate checkpoints under `CHECKPOINTS_S3_PATH`. Enrichment writes to
+`KAFKA_SENSORS_SAMPLE_ENRICHED_TOPIC`, which alert detection reads.
 
 ## Connections
 
@@ -125,9 +137,9 @@ Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
 `dev` dependency group. The default Docker build uses the `pyspark` runtime
 target, which excludes notebooks, lint/type-check tools, Node.js, and uv.
 
-The runtime image starts `sensor-enrichment` by default; override its command
-with `dimensions` or `sensor-generator` to run another app. These commands are
-installed from `[project.scripts]` and are also used by the shell launcher.
+The runtime image starts `sensor-enrichment` by default. Override its command
+with `dimensions`, `sensor-generator`, or `alerting-detection` to run another app.
+These commands are installed from `[project.scripts]` and are also used by the shell launcher.
 
 ```bash
 docker build --pull --no-cache -t spark-kafka-project-pyspark:runtime .

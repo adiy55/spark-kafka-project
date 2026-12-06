@@ -6,16 +6,10 @@ from spark_kafka_project.core.spark_session_builder import build_spark_session
 def main() -> None:
     settings = Settings()  # pyright: ignore[reportCallIssue]
     spark_session = build_spark_session("sensor-enrichment")
-    query = None
 
     try:
-        data_enrichment = DataEnrichment(spark_session, settings)
-        query = data_enrichment.run()
-        query.awaitTermination()
+        DataEnrichment(spark_session, settings).run()
     finally:
-        if query is not None:
-            query.stop()
-
         spark_session.stop()
 
 

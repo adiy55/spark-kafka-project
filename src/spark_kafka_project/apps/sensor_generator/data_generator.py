@@ -24,7 +24,7 @@ class DataGenerator:
         self._gear_generator = RandomNumberGenerator(min=1, max=7)
 
     def run(self) -> None:
-        cars_df: DataFrame = self._spark.read.parquet(self._settings.cars_s3_path)
+        cars_df: DataFrame = self._spark.read.parquet(self._settings.cars_path)
         cars_list: list[Row] = cars_df.collect()
 
         producer = KafkaProducer(

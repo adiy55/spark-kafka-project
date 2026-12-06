@@ -14,5 +14,5 @@ class Settings(BaseSettings):
     kafka_sensors_sample_topic: str = Field(min_length=1)
 
     @property
-    def cars_s3_path(self) -> str:
+    def cars_path(self) -> str:
         return f"{self.dimensions_s3_path}/cars"

@@ -9,11 +9,8 @@ def main() -> None:
     spark_session = build_spark_session("dimensions")
 
     try:
-        model_creation = ModelCreation(spark_session, settings)
-        cars_generator = CarsGenerator(spark_session, settings)
-
-        model_creation.run()
-        cars_generator.run()
+        ModelCreation(spark_session, settings).run()
+        CarsGenerator(spark_session, settings).run()
     finally:
         spark_session.stop()
 
