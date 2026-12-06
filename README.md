@@ -48,8 +48,7 @@ To regenerate dimensions after processing has started:
 
 1. Stop `sensor-generator` with Ctrl+C.
 2. Let `sensor-enrichment` finish processing the remaining Kafka records with the
-   current dimensions, then stop it with Ctrl+C. It caches the car lookup for
-   the lifetime of the app.
+   current dimensions, then stop it with Ctrl+C before overwriting the files it reads.
 3. Run `bash scripts/run.sh dimensions` and wait for it to finish.
 4. Restart both processing apps with the commands above. Keep the existing
    enrichment checkpoint so processing resumes at the saved Kafka offsets.

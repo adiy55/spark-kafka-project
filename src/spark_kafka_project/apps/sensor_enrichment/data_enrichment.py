@@ -41,7 +41,8 @@ class DataEnrichment:
         return parsed_sensor_samples_df
 
     def _transform(self, parsed_sensor_samples_df) -> DataFrame:
-        cars_joined_df = self._get_cars_joined().cache()
+        # todo: broadcast / cache checks
+        cars_joined_df = F.broadcast(self._get_cars_joined())
 
         # Spark rounds to the nearest whole number (2.5 -> 3). and the cast is to remove trailing .0
         enriched_sensors_sample_df = parsed_sensor_samples_df.join(
