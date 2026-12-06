@@ -39,9 +39,9 @@ class AlertDetection:
 
     def _transform(self, parsed_enriched_sensor_samples_df: DataFrame) -> DataFrame:
         anomalies_df = parsed_enriched_sensor_samples_df.where(
-            (F.col("speed") > 30)
-            & (F.col("gear") != F.col("expected_gear"))
-            & (F.col("rpm") > 6000)
+            (F.col("speed") > 120)
+            | (F.col("gear") != F.col("expected_gear"))
+            | (F.col("rpm") > 6000)
         )
         return anomalies_df
 
