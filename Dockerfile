@@ -88,4 +88,4 @@ CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-r
 # The default build contains only application dependencies and no package manager.
 FROM pyspark-base AS pyspark
 RUN rm /usr/local/bin/uv
-CMD ["spark-kafka-project"]
+CMD ["sensor-enrichment"]

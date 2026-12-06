@@ -32,7 +32,9 @@ notebook = [
 ]
 
 [project.scripts]
-spark-kafka-project = "spark_kafka_project.main:main"
+dimensions = "spark_kafka_project.apps.dimensions.main:main"
+sensor-generator = "spark_kafka_project.apps.sensor_generator.main:main"
+sensor-enrichment = "spark_kafka_project.apps.sensor_enrichment.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

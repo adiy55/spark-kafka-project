@@ -5,5 +5,27 @@ set -euo pipefail
 # Get this script's path (BASH_SOURCE[0]), take its folder (dirname), and move up one level (/..) to the project root.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Enter the running PySpark container; uv syncs locked dependencies before running main.
-exec docker compose exec --workdir /workspace pyspark uv run --locked python -m spark_kafka_project.main
+usage() {
+    echo "Usage: bash scripts/run.sh <dimensions|sensor-generator|sensor-enrichment>"
+    echo "Run dimensions first, then each processing app in its own terminal."
+}
+
+if [[ $# -gt 1 ]]; then
+    usage >&2
+    exit 2
+fi
+
+case "${1:-}" in
+    dimensions|sensor-generator|sensor-enrichment) ;;
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+# Enter the running PySpark container; uv syncs locked dependencies before running the selected app.
+exec docker compose exec --workdir /workspace pyspark uv run --locked "$1"

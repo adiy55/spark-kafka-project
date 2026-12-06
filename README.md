@@ -23,20 +23,55 @@ Open JupyterLab at http://localhost:8888 using the token from the logs.
 Open the RustFS console at http://localhost:9001 using the credentials in `.env`.
 Open Kafdrop at http://localhost:9003 to browse Kafka topics and messages.
 
-The project is mounted at `/workspace`. From your computer, sync dependencies
-and run the main job inside the running development container with:
+The project is mounted at `/workspace`. Each app has its own entry point and
+Spark session. From your computer, create the dimensions first:
 
 ```bash
-bash scripts/run.sh
+bash scripts/run.sh dimensions
 ```
 
-The script enters the existing `pyspark` container, uses the lockfile, and stops
-if dependency synchronization fails. Start the containers first using the setup
-command above.
+This writes models, colors, and 20 cars under `DIMENSIONS_S3_PATH` (default
+`s3a://spark/data/dims`). The processing apps reuse these files across restarts.
 
-If you are already in the container terminal, run
-`uv run --locked python -m spark_kafka_project.main`; uv syncs dependencies before
-running the module.
+Then run the processing apps in separate terminals:
+
+```bash
+bash scripts/run.sh sensor-generator   # Terminal 1
+bash scripts/run.sh sensor-enrichment  # Terminal 2
+```
+
+The script enters the existing `pyspark` container and uses native uv to sync
+locked dependencies and run the selected app.
+Ctrl+C uses Spark's existing handler; each app releases its resources in finally.
+
+To regenerate dimensions after processing has started:
+
+1. Stop `sensor-generator` with Ctrl+C.
+2. Let `sensor-enrichment` finish processing the remaining Kafka records with the
+   current dimensions, then stop it with Ctrl+C. It caches the car lookup for
+   the lifetime of the app.
+3. Run `bash scripts/run.sh dimensions` and wait for it to finish.
+4. Restart both processing apps with the commands above. Keep the existing
+   enrichment checkpoint so processing resumes at the saved Kafka offsets.
+
+Start the containers first using the setup command above. `SPARK_UI_PORT` exposes
+container port 4040 for the first Spark app's UI. Concurrent apps automatically
+try subsequent UI ports, which are not published to the host.
+
+If you are already in the container terminal, use the native uv commands
+(run the two processing apps in separate terminals):
+
+```bash
+uv run --locked dimensions
+uv run --locked sensor-generator
+uv run --locked sensor-enrichment
+```
+
+Under `src/spark_kafka_project/`, app code lives in `apps/` and shared data contracts
+live in `schemas/`, grouped into dimensions and sensors. All apps use the shared
+Spark defaults. Each app has its own `settings.py` defining only the fields and
+paths it uses. All read the same `.env`; only enrichment requires the checkpoint
+path and enriched output topic.
 
 ## Connections
 
@@ -89,7 +124,11 @@ after a schema upgrade requires restoring the database backup as well as the old
 
 Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
 `dev` dependency group. The default Docker build uses the `pyspark` runtime
-target, which excludes notebooks, lint/type-check tools, Node.js, and uv:
+target, which excludes notebooks, lint/type-check tools, Node.js, and uv.
+
+The runtime image starts `sensor-enrichment` by default; override its command
+with `dimensions` or `sensor-generator` to run another app. These commands are
+installed from `[project.scripts]` and are also used by the shell launcher.
 
 ```bash
 docker build --pull --no-cache -t spark-kafka-project-pyspark:runtime .

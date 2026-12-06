@@ -30,8 +30,10 @@ DIMENSIONS_S3_PATH=s3a://spark/data/dims
 Then rerun:
 
 ```bash
-bash scripts/run.sh
+bash scripts/run.sh dimensions
 ```
+
+Then run the generator and enrichment in separate terminals as shown in the README.
 
 Spark creates the paths inside the bucket when writing; no image rebuild is needed.
 

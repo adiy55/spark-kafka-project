@@ -2,18 +2,18 @@ import random
 
 from pyspark.sql import Row, SparkSession
 
+from spark_kafka_project.apps.dimensions.settings import Settings
 from spark_kafka_project.core.number_generator import (
     RandomDigitsGenerator,
     UniqueDigitsGenerator,
 )
-from spark_kafka_project.dimensions.schemas import CAR_SCHEMA
-from spark_kafka_project.settings import StorageSettings
+from spark_kafka_project.schemas.dimensions import CAR_SCHEMA
 
 
 class CarsGenerator:
-    def __init__(self, spark_session: SparkSession, storage_settings: StorageSettings):
+    def __init__(self, spark_session: SparkSession, settings: Settings):
         self._spark = spark_session
-        self._storage_settings = storage_settings
+        self._settings = settings
 
         self._gen_7_uid = UniqueDigitsGenerator(digits=7)
         self._gen_9_id = RandomDigitsGenerator(digits=9)
@@ -28,7 +28,7 @@ class CarsGenerator:
             schema=CAR_SCHEMA,
         )
         cars_df.write.format("parquet").mode("overwrite").save(
-            self._storage_settings.cars_s3_path
+            self._settings.cars_s3_path
         )
 
     def _generate_car(self) -> Row:

@@ -6,33 +6,29 @@ from datetime import datetime, timezone
 from kafka import KafkaProducer
 from pyspark.sql import DataFrame, Row, SparkSession
 
+from spark_kafka_project.apps.sensor_generator.settings import Settings
 from spark_kafka_project.core.number_generator import RandomNumberGenerator
-from spark_kafka_project.settings import KafkaSettings, StorageSettings
 
 
 class DataGenerator:
     def __init__(
         self,
         spark_session: SparkSession,
-        storage_settings: StorageSettings,
-        kafka_settings: KafkaSettings,
+        settings: Settings,
     ):
         self._spark = spark_session
-        self._storage_settings = storage_settings
-        self._kafka_settings = kafka_settings
+        self._settings = settings
 
         self._speed_generator = RandomNumberGenerator(min=0, max=200)
         self._rpm_generator = RandomNumberGenerator(min=0, max=8000)
         self._gear_generator = RandomNumberGenerator(min=1, max=7)
 
-    def run(self):
-        cars_df: DataFrame = self._spark.read.parquet(
-            self._storage_settings.cars_s3_path
-        )
+    def run(self) -> None:
+        cars_df: DataFrame = self._spark.read.parquet(self._settings.cars_s3_path)
         cars_list: list[Row] = cars_df.collect()
 
         producer = KafkaProducer(
-            bootstrap_servers=self._kafka_settings.kafka_bootstrap_servers,
+            bootstrap_servers=self._settings.kafka_bootstrap_servers,
             value_serializer=lambda msg: json.dumps(msg).encode("utf-8"),
         )
 
@@ -41,7 +37,7 @@ class DataGenerator:
                 for row in cars_list:
                     event_data = self._build_event_data(row)
                     producer.send(
-                        self._kafka_settings.kafka_sensors_sample_topic,
+                        self._settings.kafka_sensors_sample_topic,
                         value=event_data,
                     )
                 producer.flush()
