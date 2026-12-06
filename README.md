@@ -34,8 +34,10 @@ This writes models, colors, and 20 cars under `DIMENSIONS_S3_PATH` (default
 `s3a://spark/data/dims`). The processing apps reuse these files across restarts.
 
 Alert detection reads enriched sensor samples and publishes anomalies to
-`KAFKA_ALERT_DATA_TOPIC`. If you already have a `.env` from an earlier setup,
-add this line before starting alert detection:
+`KAFKA_ALERT_DATA_TOPIC`. The alert counter reads that topic on a 15-minute
+processing schedule and prints up to 20 fixed 15-minute windows, oldest first.
+If you already have a `.env` from an earlier setup, add this line before starting
+the alert apps:
 
 ```dotenv
 KAFKA_ALERT_DATA_TOPIC=alert-data
@@ -47,6 +49,7 @@ Then run the processing apps in separate terminals:
 bash scripts/run.sh sensor-generator    # Terminal 1
 bash scripts/run.sh sensor-enrichment   # Terminal 2
 bash scripts/run.sh alerting-detection  # Terminal 3
+bash scripts/run.sh alerting-counter    # Terminal 4
 ```
 
 The script enters the existing `pyspark` container and uses native uv to sync
@@ -75,6 +78,7 @@ uv run --locked dimensions
 uv run --locked sensor-generator
 uv run --locked sensor-enrichment
 uv run --locked alerting-detection
+uv run --locked alerting-counter
 ```
 
 Under `src/spark_kafka_project/`, app code lives in `apps/` and shared data contracts
@@ -138,7 +142,8 @@ Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
 target, which excludes notebooks, lint/type-check tools, Node.js, and uv.
 
 The runtime image starts `sensor-enrichment` by default. Override its command
-with `dimensions`, `sensor-generator`, or `alerting-detection` to run another app.
+with `dimensions`, `sensor-generator`, `alerting-detection`, or `alerting-counter`
+to run another app.
 These commands are installed from `[project.scripts]` and are also used by the shell launcher.
 
 ```bash

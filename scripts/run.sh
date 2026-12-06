@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 usage() {
-    echo "Usage: bash scripts/run.sh <dimensions|sensor-generator|sensor-enrichment|alerting-detection>"
+    echo "Usage: bash scripts/run.sh <dimensions|sensor-generator|sensor-enrichment|alerting-detection|alerting-counter>"
     echo "Run dimensions first, then each processing app in its own terminal."
 }
 
@@ -16,7 +16,7 @@ if [[ $# -gt 1 ]]; then
 fi
 
 case "${1:-}" in
-    dimensions|sensor-generator|sensor-enrichment|alerting-detection) ;;
+    dimensions|sensor-generator|sensor-enrichment|alerting-detection|alerting-counter) ;;
     -h|--help)
         usage
         exit 0
