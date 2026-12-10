@@ -40,9 +40,7 @@ class AlertCounter:
 
     def _transform(self, parsed_anomalies_df: DataFrame) -> DataFrame:
         color_name = F.col("color_name")
-        alert_count_df = parsed_anomalies_df.groupBy(
-            F.window("event_time", "15 minutes")
-        ).agg(
+        alert_count_df = parsed_anomalies_df.agg(
             F.count("*").alias("num_of_rows"),
             F.count_if(color_name == "Black").alias("num_of_black"),
             F.count_if(color_name == "White").alias("num_of_white"),
@@ -54,10 +52,9 @@ class AlertCounter:
         return alert_count_df
 
     def _load(self, alert_count_df: DataFrame) -> StreamingQuery:
-        ordered_df = alert_count_df.orderBy("window.start")
         query = (
-            ordered_df.writeStream.format("console")
-            .outputMode("complete")
+            alert_count_df.writeStream.format("console")
+            .outputMode("update")  # todo: update vs complete?
             .options(numRows=20, truncate=False)
             .trigger(processingTime="15 minutes")
             .start()
