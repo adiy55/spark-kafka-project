@@ -4,6 +4,11 @@ from pyspark.sql import types as T
 from pyspark.sql.streaming.query import StreamingQuery
 
 from spark_kafka_project.apps.sensor_enrichment.settings import Settings
+from spark_kafka_project.schemas.dimensions import (
+    CAR_COLORS_SCHEMA,
+    CAR_MODELS_SCHEMA,
+    CAR_SCHEMA,
+)
 from spark_kafka_project.schemas.sensors import (
     SENSORS_SAMPLE_ENRICHED_SCHEMA,
     SENSORS_SAMPLE_SCHEMA,
@@ -78,9 +83,13 @@ class DataEnrichment:
         return query
 
     def _get_cars_joined(self):
-        car_models_df = self._spark.read.parquet(self._settings.car_models_path)
-        car_colors_df = self._spark.read.parquet(self._settings.car_colors_path)
-        cars_df = self._spark.read.parquet(self._settings.cars_path)
+        car_models_df = self._spark.read.schema(CAR_MODELS_SCHEMA).parquet(
+            self._settings.car_models_path
+        )
+        car_colors_df = self._spark.read.schema(CAR_COLORS_SCHEMA).parquet(
+            self._settings.car_colors_path
+        )
+        cars_df = self._spark.read.schema(CAR_SCHEMA).parquet(self._settings.cars_path)
 
         cars_joined = cars_df.join(car_models_df, ["model_id"]).join(
             car_colors_df, ["color_id"]

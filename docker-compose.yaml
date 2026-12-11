@@ -23,13 +23,12 @@ services:
       - "127.0.0.1:${SPARK_UI_PORT:-4040}:4040"
     volumes:
       - .:/workspace
-      - spark-ivy:/root/.ivy2.5.2
       - spark-checkpoints:/checkpoints
     depends_on:
       kafka:
         condition: service_healthy
-      hive-metastore:
-        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
 
   kafka:
     image: apache/kafka:3.9.1
@@ -97,42 +96,6 @@ services:
       S3_BUCKET: spark
     depends_on: [rustfs]
 
-  postgres:
-    image: postgres:16-bookworm
-    environment:
-      POSTGRES_DB: metastore
-      POSTGRES_USER: hive
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: [CMD-SHELL, "pg_isready -U hive -d metastore"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-
-  hive-metastore:
-    image: spark-kafka-project-metastore:dev
-    build:
-      context: .
-      target: hive-metastore
-    environment:
-      <<: *storage-environment
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
-    ports:
-      - "127.0.0.1:${HIVE_METASTORE_PORT:-9083}:9083"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      storage-init:
-        condition: service_completed_successfully
-    healthcheck:
-      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/9083"]
-      interval: 10s
-      timeout: 5s
-      retries: 18
-      start_period: 30s
-
 # Keep metastore hostnames valid in thrift URIs by using a network name without
 # underscores.
 networks:
@@ -142,6 +105,4 @@ networks:
 volumes:
   kafka-data:
   rustfs-data:
-  postgres-data:
-  spark-ivy:
   spark-checkpoints:

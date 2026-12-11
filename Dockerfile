@@ -68,7 +68,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY --from=jars /jars/spark/ /opt/spark-connectors/
 
 COPY docker/spark/core-site.xml /opt/spark-conf/core-site.xml
-COPY docker/spark/hive-site.xml /opt/spark-conf/hive-site.xml
 COPY docker/spark/spark-defaults.conf /opt/spark-conf/spark-defaults.conf
 COPY docker/init_storage.py /usr/local/bin/init_storage.py
 

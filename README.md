@@ -1,7 +1,7 @@
 # spark-kafka-project
 
-PySpark 4.3.0 project using Python 3.14, Kafka, RustFS, and Hive Metastore
-4.1.0 backed by PostgreSQL. Python dependencies are managed with uv.
+PySpark 4.3.0 project using Python 3.14, Kafka, and RustFS, with an optional
+Hive Metastore 4.1.0 backed by PostgreSQL. Python dependencies are managed with uv.
 Spark uses Java 21; the standalone Hive metastore uses Java 17. Both custom
 images build natively on Apple Silicon and AMD64.
 
@@ -9,17 +9,27 @@ images build natively on Apple Silicon and AMD64.
 
 Requires Docker with Compose.
 
-For an existing Hive 3 installation, follow the [upgrade steps](#upgrading-from-hive-3)
-before starting the new images.
+If `.env` is missing, copy the template and set your credentials and host ports.
 
 ```bash
 cp .env.example .env
-# Set credentials and available host ports in .env.
-docker compose up -d --build
-docker compose logs pyspark
 ```
 
-Open JupyterLab at http://localhost:8888 using the token from the logs.
+**Base stack**
+
+```bash
+docker compose up -d --build
+```
+
+**Stack with Hive**
+
+Set `POSTGRES_PASSWORD` in `.env` and start the stack with the Hive override.
+
+```bash
+docker compose -f docker-compose.yaml -f compose.hive.yaml up -d --build
+```
+
+Open JupyterLab at http://localhost:8888 using the token from `docker compose logs pyspark`.
 Open the RustFS console at http://localhost:9001 using the credentials in `.env`.
 Open Kafdrop at http://localhost:9003 to browse Kafka topics and messages.
 
@@ -30,8 +40,9 @@ Spark session. From your computer, create the dimensions first:
 bash scripts/run.sh dimensions
 ```
 
-This writes models, colors, and 20 cars under `DIMENSIONS_S3_PATH` (default
-`s3a://spark/data/dims`). The processing apps reuse these files across restarts.
+The dimensions job writes models, colors, and 20 cars as Parquet under
+`DIMENSIONS_S3_PATH` (default `s3a://spark/data/dims`). Sensor generation and
+enrichment read these files directly with explicit schemas.
 
 Alert detection reads enriched sensor samples and publishes anomalies to
 `KAFKA_ALERT_DATA_TOPIC`. The alert counter reads that topic on a 15-minute
@@ -84,11 +95,38 @@ uv run --locked alerting-counter
 Under `src/spark_kafka_project/`, app code lives in `apps/` and shared data contracts
 live in `schemas/`, grouped into dimensions and sensors. All apps use the shared
 Spark defaults. Each app has its own `settings.py` defining only the fields and
-paths it uses. All read the same `.env`. Enrichment and alert detection keep
-separate checkpoints under `CHECKPOINTS_S3_PATH`. Enrichment writes to
+paths it uses. All read the same `.env`. Enrichment writes to
 `KAFKA_SENSORS_SAMPLE_ENRICHED_TOPIC`, which alert detection reads.
 
-## Sensor enrichment benchmark
+Spark streaming queries store their checkpoints under `CHECKPOINTS_S3_PATH` in
+`.env`. Keep that path stable across restarts so Spark can recover saved Kafka
+offsets and query state.
+
+## Benchmarks
+
+### Dimension reads
+
+The [dimension read benchmark notebook](notebooks/dimension_read_benchmark.ipynb)
+compares reading the cars dimension through Hive and directly from S3, with and
+without an explicit schema for the S3 reads. It times schema resolution separately
+and summarizes read timings across repeated runs.
+
+| Read method                       | Median (ms) | Min (ms) | Max (ms) |
+| --------------------------------- | ----------: | -------: | -------: |
+| Direct S3 with schema inference   |        46.9 |     43.8 |     71.6 |
+| Direct S3 with an explicit schema |        29.5 |     26.0 |     53.4 |
+| Hive table                        |        24.5 |     22.0 |    239.4 |
+
+I kept direct S3 reads with an explicit schema. Supplying the schema cut the
+median read time by 17.4 ms and brought it within 5 ms of Hive. The dimension
+tables are small, and enrichment caches the joined lookup, so that difference is
+unlikely to be noticeable in normal runs. Direct S3 also simplifies the Docker
+setup by keeping the Hive Metastore and PostgreSQL containers optional.
+
+Run the notebook in JupyterLab or VS Code after enabling Hive and
+[registering the dimension tables](#optional-hive-tables).
+
+### Sensor enrichment
 
 The enrichment app caches the joined car, model, and color lookup before
 broadcasting it.
@@ -102,11 +140,11 @@ I compared two local Spark runs, one without caching and one with it. For each
 run, I measured 98 batches of 20 sensor events, for a total of 1,960 events per
 sample.
 
-| Batch duration | Without cache | With cache |
-| --- | ---: | ---: |
-| Median | 622 ms | 618 ms |
-| Mean | 626 ms | 618 ms |
-| 95th percentile | 676 ms | 633 ms |
+| Batch duration  | Without cache | With cache |
+| --------------- | ------------: | ---------: |
+| Median          |        622 ms |     618 ms |
+| Mean            |        626 ms |     618 ms |
+| 95th percentile |        676 ms |     633 ms |
 
 The median was nearly unchanged. The 95th percentile was 43 ms lower with
 caching, an improvement of about 6% in this sample.
@@ -118,17 +156,34 @@ Details**. The **Final Plan** showed `InMemoryTableScan` beneath
 
 ## Connections
 
-| Service | From your computer | From containers |
-| --- | --- | --- |
-| Kafka | `localhost:9092` | `kafka:19092` |
-| Kafdrop | `http://localhost:9003` | `http://kafdrop:9000` |
-| RustFS S3 | `http://localhost:9000` | `http://rustfs:9000` |
-| Hive Metastore | `thrift://localhost:9083` | `thrift://hive-metastore:9083` |
+| Service                   | From your computer        | From containers                |
+| ------------------------- | ------------------------- | ------------------------------ |
+| Kafka                     | `localhost:9092`          | `kafka:19092`                  |
+| Kafdrop                   | `http://localhost:9003`   | `http://kafdrop:9000`          |
+| RustFS S3                 | `http://localhost:9000`   | `http://rustfs:9000`           |
+| Hive Metastore (optional) | `thrift://localhost:9083` | `thrift://hive-metastore:9083` |
 
-Host ports can be changed in `.env`. The `spark` bucket is created automatically;
-Hive table files are stored under `s3a://spark/warehouse`.
+Host ports can be changed in `.env`. The `spark` bucket is created automatically.
 
 See [support and troubleshooting](docs/SUPPORT.md) for missing-bucket errors and creation steps.
+
+## Optional Hive tables
+
+If you started the stack with Hive in [Setup](#setup), register the dimensions
+after generating them. Hive initializes its PostgreSQL schema on first startup
+with an empty volume.
+
+```bash
+bash scripts/run.sh hive-dimensions
+```
+
+`hive-dimensions` registers external tables over the existing Parquet files.
+You can then run `SELECT * FROM default.cars` in a Spark session in JupyterLab.
+
+Regenerating the dimensions overwrites the same Parquet locations. In an open
+Spark session, run `REFRESH TABLE default.cars` (and the other tables as needed)
+after a refresh to invalidate cached file metadata. If you move the files by
+changing `DIMENSIONS_S3_PATH`, update the registered table locations in Hive too.
 
 ## VS Code
 
@@ -144,24 +199,6 @@ uv run --locked ruff format --check src docker
 uv run --locked pylint 'src/**/*.py' 'docker/*.py'
 uv run --locked pyright
 ```
-
-## Upgrading from Hive 3
-
-When upgrading an existing installation from Hive 3, back up the metastore first:
-
-```bash
-mkdir -p work/backups &&
-backup_path=$(mktemp work/backups/metastore-before-hive4.XXXXXX) &&
-docker compose exec -T postgres pg_dump -U hive -d metastore --format=custom \
-  > "$backup_path" &&
-docker compose exec -T postgres pg_restore --list < "$backup_path" > /dev/null &&
-docker compose up -d --build pyspark hive-metastore
-```
-
-Each run creates a separate backup and starts the upgrade only if the dump succeeds
-and its contents can be listed. Hive initializes a fresh database or upgrades
-existing metadata on startup. It does not delete your volumes. Rolling back Hive
-after a schema upgrade requires restoring the database backup as well as the old image.
 
 ## Runtime image and security checks
 
@@ -189,6 +226,12 @@ upstream vulnerabilities.
 
 ```bash
 docker compose down
+```
+
+Use the Hive override to stop a Hive-enabled stack.
+
+```bash
+docker compose -f docker-compose.yaml -f compose.hive.yaml down
 ```
 
 Data persists in Docker volumes. Adding `--volumes` deletes that data.

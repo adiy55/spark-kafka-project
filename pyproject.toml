@@ -33,6 +33,7 @@ notebook = [
 
 [project.scripts]
 dimensions = "spark_kafka_project.apps.dimensions.main:main"
+hive-dimensions = "spark_kafka_project.apps.dimensions.hive_main:main"
 sensor-generator = "spark_kafka_project.apps.sensor_generator.main:main"
 sensor-enrichment = "spark_kafka_project.apps.sensor_enrichment.main:main"
 alerting-detection = "spark_kafka_project.apps.alerting_detection.main:main"

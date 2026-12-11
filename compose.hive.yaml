@@ -1,0 +1,56 @@
+services:
+  pyspark:
+    environment:
+      PYSPARK_SUBMIT_ARGS: >-
+        --properties-file /opt/spark-conf/spark-hive.conf
+        --load-spark-defaults
+        pyspark-shell
+    volumes:
+      - ./docker/spark/hive-site.xml:/opt/spark-conf/hive-site.xml:ro
+      - ./docker/spark/spark-hive.conf:/opt/spark-conf/spark-hive.conf:ro
+      - spark-ivy:/root/.ivy2.5.2
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: metastore
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env to enable Hive}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hive -d metastore"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  hive-metastore:
+    image: spark-kafka-project-metastore:dev
+    build:
+      context: .
+      target: hive-metastore
+    environment:
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:?Copy .env.example to .env}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?Copy .env.example to .env}
+      AWS_DEFAULT_REGION: us-east-1
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env to enable Hive}
+    ports:
+      - "127.0.0.1:${HIVE_METASTORE_PORT:-9083}:9083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/9083"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  spark-ivy:

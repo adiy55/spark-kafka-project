@@ -8,6 +8,7 @@ from pyspark.sql import DataFrame, Row, SparkSession
 
 from spark_kafka_project.apps.sensor_generator.settings import Settings
 from spark_kafka_project.core.number_generator import RandomNumberGenerator
+from spark_kafka_project.schemas.dimensions import CAR_SCHEMA
 
 
 class DataGenerator:
@@ -24,7 +25,9 @@ class DataGenerator:
         self._gear_generator = RandomNumberGenerator(min=1, max=7)
 
     def run(self) -> None:
-        cars_df: DataFrame = self._spark.read.parquet(self._settings.cars_path)
+        cars_df: DataFrame = self._spark.read.schema(CAR_SCHEMA).parquet(
+            self._settings.cars_path
+        )
         cars_list: list[Row] = cars_df.collect()
 
         producer = KafkaProducer(
