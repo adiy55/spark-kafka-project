@@ -88,6 +88,34 @@ paths it uses. All read the same `.env`. Enrichment and alert detection keep
 separate checkpoints under `CHECKPOINTS_S3_PATH`. Enrichment writes to
 `KAFKA_SENSORS_SAMPLE_ENRICHED_TOPIC`, which alert detection reads.
 
+## Sensor enrichment benchmark
+
+The enrichment app caches the joined car, model, and color lookup before
+broadcasting it.
+
+```python
+cars_lookup_df = self._get_cars_joined().cache()
+cars_joined_df = F.broadcast(cars_lookup_df)
+```
+
+I compared two local Spark runs, one without caching and one with it. For each
+run, I measured 98 batches of 20 sensor events, for a total of 1,960 events per
+sample.
+
+| Batch duration | Without cache | With cache |
+| --- | ---: | ---: |
+| Median | 622 ms | 618 ms |
+| Mean | 626 ms | 618 ms |
+| 95th percentile | 676 ms | 633 ms |
+
+The median was nearly unchanged. The 95th percentile was 43 ms lower with
+caching, an improvement of about 6% in this sample.
+
+To verify cache usage, I opened **SQL / DataFrame** in the Spark UI, selected a
+completed batch, followed its **Sub Executions** link, and expanded **Plan
+Details**. The **Final Plan** showed `InMemoryTableScan` beneath
+`BroadcastExchange` on the dimension side of the `car_id` join.
+
 ## Connections
 
 | Service | From your computer | From containers |
