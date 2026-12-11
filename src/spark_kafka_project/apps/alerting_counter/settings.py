@@ -13,3 +13,7 @@ class Settings(BaseSettings):
 
     kafka_bootstrap_servers: str = Field(min_length=1)
     kafka_alert_data_topic: str = Field(min_length=1)
+
+    @property
+    def alert_counter_checkpoint_path(self) -> str:
+        return f"{self.checkpoints_s3_path}/alert-counter"

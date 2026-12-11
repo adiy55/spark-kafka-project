@@ -55,7 +55,11 @@ class AlertCounter:
         query = (
             alert_count_df.writeStream.format("console")
             .outputMode("update")  # todo: update vs complete?
-            .options(numRows=20, truncate=False)
+            .options(truncate=False)
+            .option(
+                "checkpointLocation",
+                self._settings.alert_counter_checkpoint_path,
+            )
             .trigger(processingTime="15 minutes")
             .start()
         )
