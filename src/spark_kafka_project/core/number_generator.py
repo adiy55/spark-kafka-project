@@ -25,6 +25,13 @@ class RandomDigitsGenerator(RandomNumberGenerator):
     """
 
     def __init__(self, digits: int, seed: int = 42):
+        if not isinstance(digits, int) or isinstance(digits, bool):
+            raise TypeError(
+                f"Expected an integer, got {digits=} ({type(digits).__name__})"
+            )
+        if digits < 1:
+            raise ValueError(f"Expected a value of at least 1, got {digits=}")
+
         self._min = 10 ** (digits - 1)
         self._max = 10**digits - 1
         super().__init__(min=self._min, max=self._max, seed=seed)

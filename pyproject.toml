@@ -25,6 +25,7 @@ dev = [
     "boto3-stubs[s3]==1.44.16",
     "types-kafka-python==2.3.2.20260807",
     "types-pyyaml>=6,<7",
+    "pytest>=9.2.0",
 ]
 notebook = [
     "jupyterlab>=4,<5",
