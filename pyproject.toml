@@ -61,6 +61,10 @@ persistent = false
 [tool.pylint.format]
 max-line-length = 88
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py", "*_tests.py"]
+
 [tool.pyright]
 include = ["src", "docker"]
 exclude = [".venv", "work", "**/__pycache__"]
