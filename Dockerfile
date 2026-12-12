@@ -86,5 +86,10 @@ CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-r
 
 # The default build contains only application dependencies and no package manager.
 FROM pyspark-base AS pyspark
-RUN rm /usr/local/bin/uv
+RUN rm /usr/local/bin/uv \
+    && groupadd --gid 10001 spark \
+    && useradd --uid 10001 --gid spark --create-home --no-log-init spark \
+    && install -d -o spark -g spark /workspace/spark-warehouse
+ENV HOME=/home/spark
+USER spark:spark
 CMD ["sensor-enrichment"]

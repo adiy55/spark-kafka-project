@@ -17,13 +17,32 @@ class RandomNumberGenerator:
 
 
 class RandomDigitsGenerator(RandomNumberGenerator):
+    """Generate random integers with a fixed number of decimal digits.
+
+    Args:
+        digits (int): Positive number of decimal digits in each integer.
+        seed (int): Seed used to reproduce the same sequence.
+    """
+
     def __init__(self, digits: int, seed: int = 42):
         self._min = 10 ** (digits - 1)
-        self._max = 10**digits
+        self._max = 10**digits - 1
         super().__init__(min=self._min, max=self._max, seed=seed)
 
 
 class UniqueDigitsGenerator(RandomDigitsGenerator):
+    """Generate a finite sequence of distinct random integers of fixed width.
+
+    Args:
+        digits (int): Positive number of decimal digits in each integer.
+        seed (int): Seed used to reproduce the same sequence.
+        max_ids (int): Number of distinct integers to generate.
+
+    Raises:
+        ValueError: If the requested count is negative or exceeds the pool
+            of integers with the specified number of digits.
+    """
+
     def __init__(self, digits: int, seed: int = 42, max_ids: int = 10_000):
         super().__init__(digits=digits, seed=seed)
 

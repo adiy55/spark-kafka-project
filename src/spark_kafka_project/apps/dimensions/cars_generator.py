@@ -15,14 +15,18 @@ class CarsGenerator:
         self._spark = spark_session
         self._settings = settings
 
-        self._gen_7_uid = UniqueDigitsGenerator(digits=7)
-        self._gen_9_id = RandomDigitsGenerator(digits=9)
-
     def run(self) -> None:
         self.generate_cars_batch(batch_size=20)
 
     def generate_cars_batch(self, batch_size: int) -> None:
-        generated_cars = [self._generate_car() for _ in range(batch_size)]
+        car_ids = UniqueDigitsGenerator(digits=7, max_ids=batch_size)
+        driver_ids = RandomDigitsGenerator(digits=9)
+
+        generated_cars = [
+            self._generate_car(next(car_ids), next(driver_ids))
+            for _ in range(batch_size)
+        ]
+
         cars_df = self._spark.createDataFrame(
             generated_cars,
             schema=CAR_SCHEMA,
@@ -31,11 +35,7 @@ class CarsGenerator:
             self._settings.cars_s3_path
         )
 
-    def _generate_car(self) -> Row:
-        car_id = next(self._gen_7_uid)
-
-        driver_id = next(self._gen_9_id)
-
+    def _generate_car(self, car_id: int, driver_id: int) -> Row:
         model_id = random.randint(1, 7)
         color_id = random.randint(1, 7)
 

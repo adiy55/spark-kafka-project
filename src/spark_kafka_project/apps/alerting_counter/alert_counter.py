@@ -54,7 +54,7 @@ class AlertCounter:
     def _load(self, alert_count_df: DataFrame) -> StreamingQuery:
         query = (
             alert_count_df.writeStream.format("console")
-            .outputMode("update")  # todo: update vs complete?
+            .outputMode("update")
             .options(truncate=False)
             .option(
                 "checkpointLocation",

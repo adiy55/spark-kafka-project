@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from kafka import KafkaProducer
+from kafka.producer.future import FutureRecordMetadata
 from pyspark.sql import DataFrame, Row, SparkSession
 
 from spark_kafka_project.apps.sensor_generator.settings import Settings
@@ -37,16 +38,33 @@ class DataGenerator:
 
         try:
             while True:
+                pending = []
                 for row in cars_list:
                     event_data = self._build_event_data(row)
-                    producer.send(
+                    future = producer.send(
                         self._settings.kafka_sensors_sample_topic,
                         value=event_data,
                     )
-                producer.flush()
+                    pending.append((event_data["event_id"], future))
+
+                producer.flush(timeout=30)
+                self._check_delivery_results(pending)
                 time.sleep(1)  # sleep for 1 second
         finally:
             producer.close()
+
+    @staticmethod
+    def _check_delivery_results(
+        pending: list[tuple[str, FutureRecordMetadata]],
+    ) -> None:
+        failed_deliveries = [
+            (event_id, future.exception)
+            for event_id, future in pending
+            if future.failed()
+        ]
+        if failed_deliveries:
+            event_id, error = failed_deliveries[0]
+            raise RuntimeError(f"Kafka delivery failed for event {event_id}") from error
 
     def _build_event_data(self, car: Row) -> dict:
         uid = uuid.uuid7()
