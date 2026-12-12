@@ -14,7 +14,7 @@ Copy the value after `?token=` in the latest JupyterLab startup URL. Open
 paste the token into the **Password or token** field.
 
 You can also run notebooks directly in VS Code. Use **Dev Containers: Reopen in
-Container** and select `/opt/venv/bin/python` as the notebook kernel. [VS Code setup](../README.md#vs-code)
+Container** and select `/opt/venv/bin/python` as the notebook kernel. [VS Code setup](../README.md#vs-code-dev-container)
 
 ## Hive tables are missing in JupyterLab
 
@@ -72,9 +72,31 @@ bash scripts/run.sh dimensions
 ```
 
 Then run the processing apps in separate terminals as shown in the
-[README setup instructions](../README.md#setup).
+[README app instructions](../README.md#run-the-apps).
 
 Spark creates the paths inside the bucket when writing; no image rebuild is needed.
+
+## Regenerate dimensions
+
+1. Stop `sensor-generator` with **Ctrl+C**.
+2. Let `sensor-enrichment` finish processing the remaining Kafka records, then
+   stop it with **Ctrl+C** before overwriting the dimension files.
+3. Run `bash scripts/run.sh dimensions` and wait for it to finish.
+4. Restart `sensor-generator` and `sensor-enrichment`. Alert detection can keep
+   running during the refresh.
+
+Keep `CHECKPOINTS_S3_PATH` in `.env` stable across restarts so Spark can recover
+its saved Kafka offsets and query state. If an open Spark session already queried
+a Hive table, see the [table refresh instructions](../README.md#optional-hive-tables).
+
+## Alert topic is missing from an existing .env
+
+If you have an older `.env` without an alert topic, add this setting before
+starting the alert apps:
+
+```dotenv
+KAFKA_ALERT_DATA_TOPIC=alert-data
+```
 
 ## After changing runtime versions
 
@@ -84,6 +106,6 @@ Rebuild after changing Python, Spark, connector JARs, or Spark configuration.
 docker compose up -d --build pyspark
 ```
 
-For the Hive-enabled stack, use the [Hive startup command](../README.md#setup).
+For the Hive-enabled stack, use the [Hive startup command](../README.md#how-to-run).
 The first Hive query resolves matching client JARs. Later starts reuse the
 `spark-ivy` volume. Python source edits use the project mount and need no rebuild.

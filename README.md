@@ -1,57 +1,134 @@
 # spark-kafka-project
 
-PySpark 4.3.0 project using Python 3.14, Kafka, and RustFS, with an optional
-Hive Metastore 4.1.0 backed by PostgreSQL. Python dependencies are managed with uv.
-Spark uses Java 21; the standalone Hive metastore uses Java 17. Both custom
-images build natively on Apple Silicon and AMD64.
+I built this project for the Big Data Engineering course at Naya College. It uses
+Spark and Kafka to process simulated vehicle sensor readings and flag unusual
+speed, gear, or RPM values.
 
-## Setup
+## Tech stack
 
-Requires Docker with Compose.
+- **Processing** - Python 3.14, PySpark 4.3.0, and Java 21
+- **Event streaming** - Apache Kafka
+- **Storage** - RustFS (S3-compatible), with Parquet files for dimension data
+- **Notebooks** - JupyterLab for running the benchmark and exploring data
+- **Local development** - Docker Compose, uv, pytest, Ruff, Pylint, and
+  Pyright for type checking. See [Linting and type checking](#linting-and-type-checking).
+- **Optional catalog** - Hive Metastore 4.1.0 on Java 17, backed by PostgreSQL.
+  The pipeline reads dimensions directly from RustFS. Hive is used in the
+  [dimension-read benchmark](#dimension-reads).
 
-If `.env` is missing, copy the template and set your credentials and host ports.
+### Design
 
-```bash
-cp .env.example .env
+```mermaid
+flowchart LR
+    D[Dimensions] --> S[(RustFS)]
+    S --> G[Sensor generator]
+    S --> E[Sensor enrichment]
+    G -->|Kafka · sensor samples| E
+    E -->|Kafka · enriched samples| A[Alert detection]
+    A -->|Kafka · alerts| C[Alert counter]
+    C --> T[Terminal]
 ```
 
-**Base stack**
+#### Dimensions
+
+Writes car models, colors, and cars as Parquet files in RustFS.
+[Model and color logic](src/spark_kafka_project/apps/dimensions/model_creation.py) ·
+[Car generator](src/spark_kafka_project/apps/dimensions/cars_generator.py)
+
+```mermaid
+flowchart LR
+    D[Dimensions] --> M[("RustFS: car_models")]
+    D --> C[("RustFS: car_colors")]
+    D --> A[("RustFS: cars")]
+```
+
+#### Sensor generator
+
+Reads cars from RustFS and publishes simulated sensor readings to `sensors-sample`.
+[Generator logic](src/spark_kafka_project/apps/sensor_generator/data_generator.py)
+
+```mermaid
+flowchart LR
+    A[("RustFS: cars")] --> G[Sensor generator]
+    G --> K["Kafka: sensors-sample"]
+```
+
+#### Sensor enrichment
+
+Joins sensor readings with car, model, and color data, calculates expected gear,
+and publishes the enriched readings to `samples-enriched`.
+[Enrichment logic](src/spark_kafka_project/apps/sensor_enrichment/data_enrichment.py)
+
+```mermaid
+flowchart LR
+    I["Kafka: sensors-sample"] --> E[Sensor enrichment]
+    A[("RustFS: cars")] --> E
+    M[("RustFS: car_models")] --> E
+    C[("RustFS: car_colors")] --> E
+    E --> O["Kafka: samples-enriched"]
+```
+
+#### Alert detection
+
+Checks enriched readings for abnormal speed, gear, or RPM and publishes alerts to
+`alert-data`. [Detection logic](src/spark_kafka_project/apps/alerting_detection/alert_detection.py)
+
+```mermaid
+flowchart LR
+    I["Kafka: samples-enriched"] --> D[Alert detection]
+    D --> O["Kafka: alert-data"]
+```
+
+#### Alert counter
+
+Reads `alert-data` and prints running alert counts and maximum speed, gear, and
+RPM to the terminal every 15 minutes.
+[Counter logic](src/spark_kafka_project/apps/alerting_counter/alert_counter.py)
+
+```mermaid
+flowchart LR
+    K["Kafka: alert-data"] --> C[Alert counter]
+    C --> T[Terminal]
+```
+
+**Example terminal output**
+
+```text
+-------------------------------------------
+Batch: 0
+-------------------------------------------
++-----------+------------+------------+-------------+-------------+------------+-----------+
+|num_of_rows|num_of_black|num_of_white|num_of_silver|maximum_speed|maximum_gear|maximum_rpm|
++-----------+------------+------------+-------------+-------------+------------+-----------+
+|6507       |328         |977         |0            |200          |7           |8000       |
++-----------+------------+------------+-------------+-------------+------------+-----------+
+```
+
+## How to run
+
+Requires Docker with Compose. Run these commands from the project root.
 
 ```bash
+# Create .env if it is missing, then set credentials and host ports in it.
+test -e .env || cp .env.example .env
+```
+
+```bash
+# Start the base stack.
 docker compose up -d --build
 ```
 
-**Stack with Hive**
-
-Set `POSTGRES_PASSWORD` in `.env` and start the stack with the Hive override.
-
 ```bash
+# To run with Hive, set POSTGRES_PASSWORD in .env and use the Hive override.
 docker compose -f docker-compose.yaml -f compose.hive.yaml up -d --build
 ```
 
-Open JupyterLab at http://localhost:8888 using the token from `docker compose logs pyspark`.
-Open the RustFS console at http://localhost:9001 using the credentials in `.env`.
-Open Kafdrop at http://localhost:9003 to browse Kafka topics and messages.
+### Run the apps
 
-The project is mounted at `/workspace`. Each app has its own entry point and
-Spark session. From your computer, create the dimensions first:
+After starting the stack, run `dimensions` first and wait for it to finish.
 
 ```bash
 bash scripts/run.sh dimensions
-```
-
-The dimensions job writes models, colors, and 20 cars as Parquet under
-`DIMENSIONS_S3_PATH` (default `s3a://spark/data/dims`). Sensor generation and
-enrichment read these files directly with explicit schemas.
-
-Alert detection reads enriched sensor samples and publishes anomalies to
-`KAFKA_ALERT_DATA_TOPIC`. The alert counter reads that topic on a 15-minute
-processing schedule and prints up to 20 fixed 15-minute windows, oldest first.
-If you already have a `.env` from an earlier setup, add this line before starting
-the alert apps:
-
-```dotenv
-KAFKA_ALERT_DATA_TOPIC=alert-data
 ```
 
 Then run the processing apps in separate terminals:
@@ -63,53 +140,61 @@ bash scripts/run.sh alerting-detection  # Terminal 3
 bash scripts/run.sh alerting-counter    # Terminal 4
 ```
 
-The script enters the existing `pyspark` container and uses native uv to sync
-locked dependencies and run the selected app.
-Ctrl+C uses Spark's existing handler; each app releases its resources in finally.
+Stop running apps with **Ctrl+C**.
 
-To regenerate dimensions after processing has started:
+For dimension refreshes and restarts, see [Support](docs/SUPPORT.md#regenerate-dimensions).
 
-1. Stop `sensor-generator` with Ctrl+C.
-2. Let `sensor-enrichment` finish processing the remaining Kafka records with the
-   current dimensions, then stop it with Ctrl+C before overwriting the files it reads.
-3. Run `bash scripts/run.sh dimensions` and wait for it to finish.
-4. Restart `sensor-generator` and `sensor-enrichment` with the commands above.
-   Keep the existing enrichment checkpoint so processing resumes at the saved
-   Kafka offsets. Alert detection can keep running while dimensions are regenerated.
+### VS Code dev container
 
-Start the containers first using the setup command above. `SPARK_UI_PORT` exposes
-container port 4040 for the first Spark app's UI. Concurrent apps automatically
-try subsequent UI ports, which are not published to the host.
+The project includes a [VS Code dev container configuration](.devcontainer/devcontainer.json).
 
-If you are already in the container terminal, use the native uv commands
-(run each processing app in its own terminal):
+Run an app by name from the VS Code terminal inside the container. This example
+creates the dimensions.
 
 ```bash
 uv run --locked dimensions
-uv run --locked sensor-generator
-uv run --locked sensor-enrichment
-uv run --locked alerting-detection
-uv run --locked alerting-counter
 ```
 
-Under `src/spark_kafka_project/`, app code lives in `apps/` and shared data contracts
-live in `schemas/`, grouped into dimensions and sensors. All apps use the shared
-Spark defaults. Each app has its own `settings.py` defining only the fields and
-paths it uses. All read the same `.env`. Enrichment writes to
-`KAFKA_SENSORS_SAMPLE_ENRICHED_TOPIC`, which alert detection reads.
+### Cleanup
 
-Spark streaming queries store their checkpoints under `CHECKPOINTS_S3_PATH` in
-`.env`. Keep that path stable across restarts so Spark can recover saved Kafka
-offsets and query state.
+```bash
+# Stop the base stack.
+docker compose down
+```
 
-## Benchmarks
+```bash
+# Stop the Hive-enabled stack.
+docker compose -f docker-compose.yaml -f compose.hive.yaml down
+```
+
+Add `--volumes` to the matching command to delete the stack's stored data.
+
+### Run tests with Docker
+
+```bash
+# From your computer, run pytest in a temporary Spark development container.
+bash scripts/test.sh -q
+```
+
+```bash
+# From the dev container.
+python -m pytest -q
+```
+
+```bash
+# Run only the alert detection test in a temporary container.
+bash scripts/test.sh -q -k alert_detection
+```
+
+## Performance tuning
 
 ### Dimension reads
 
-The [dimension read benchmark notebook](notebooks/dimension_read_benchmark.ipynb)
-compares reading the cars dimension through Hive and directly from S3, with and
-without an explicit schema for the S3 reads. It times schema resolution separately
-and summarizes read timings across repeated runs.
+- I tested direct S3 reads with and without an explicit schema alongside Hive
+  reads. I timed schema resolution separately. [Jupyter benchmark notebook](notebooks/dimension_read_benchmark.ipynb)
+- I kept direct S3 reads with an explicit schema. It cut the median by 17.4 ms and
+  came within 5 ms of Hive. The dimension tables are small, and enrichment
+  caches the lookup.
 
 | Read method                       | Median (ms) | Min (ms) | Max (ms) |
 | --------------------------------- | ----------: | -------: | -------: |
@@ -117,14 +202,29 @@ and summarizes read timings across repeated runs.
 | Direct S3 with an explicit schema |        29.5 |     26.0 |     53.4 |
 | Hive table                        |        24.5 |     22.0 |    239.4 |
 
-I kept direct S3 reads with an explicit schema. Supplying the schema cut the
-median read time by 17.4 ms and brought it within 5 ms of Hive. The dimension
-tables are small, and enrichment caches the joined lookup, so that difference is
-unlikely to be noticeable in normal runs. Direct S3 also simplifies the Docker
-setup by keeping the Hive Metastore and PostgreSQL containers optional.
+After enabling Hive and [registering the dimension tables](#optional-hive-tables),
+open the notebook in JupyterLab. For VS Code, follow the
+[steps to attach to the Hive-enabled container](docs/SUPPORT.md#hive-tables-are-missing-in-jupyterlab).
 
-Run the notebook in JupyterLab or VS Code after enabling Hive and
-[registering the dimension tables](#optional-hive-tables).
+#### Optional Hive tables
+
+After starting the [Hive stack](#how-to-run) and generating the dimensions,
+register the Parquet files as external tables.
+
+```bash
+bash scripts/run.sh hive-dimensions
+```
+
+- After starting the notebook's Spark session (`sc`), query the table with
+  `sc.sql("SELECT * FROM default.cars").show()`.
+- Regenerating dimensions overwrites the Parquet files in place. The existing
+  Hive tables still point to those paths. If an open Spark session already
+  queried a table, clear its cached file metadata with `REFRESH TABLE`, for
+  example `REFRESH TABLE default.cars`. A fresh Jupyter kernel reads the new
+  files directly.
+- If `DIMENSIONS_S3_PATH` changes, update the registered Hive table locations.
+- When upgrading Hive, back up PostgreSQL before starting the new version. The
+  metastore can migrate its catalog schema on startup.
 
 ### Sensor enrichment
 
@@ -135,6 +235,11 @@ broadcasting it.
 cars_lookup_df = self._get_cars_joined().cache()
 cars_joined_df = F.broadcast(cars_lookup_df)
 ```
+
+I verified cache usage in the Spark UI. In **SQL / DataFrame**, I selected a
+completed batch, followed its **Sub Executions** link, and expanded **Plan
+Details**. The **Final Plan** showed `InMemoryTableScan` beneath
+`BroadcastExchange` on the dimension side of the `car_id` join.
 
 I compared two local Spark runs, one without caching and one with it. For each
 run, I measured 98 batches of 20 sensor events, for a total of 1,960 events per
@@ -149,12 +254,31 @@ sample.
 The median was nearly unchanged. The 95th percentile was 43 ms lower with
 caching, an improvement of about 6% in this sample.
 
-To verify cache usage, I opened **SQL / DataFrame** in the Spark UI, selected a
-completed batch, followed its **Sub Executions** link, and expanded **Plan
-Details**. The **Final Plan** showed `InMemoryTableScan` beneath
-`BroadcastExchange` on the dimension side of the `car_id` join.
+## UIs
 
-## Connections
+### JupyterLab
+
+Open JupyterLab at http://localhost:8888 using the token from `docker compose logs pyspark`.
+
+### RustFS console
+
+Open the RustFS console at http://localhost:9001 using the credentials in `.env`.
+
+![RustFS console showing the car colors, car models, and cars folders in the spark bucket](docs/images/rustfs_ui.png)
+
+### Kafdrop
+
+Use Kafdrop to browse Kafka topics and inspect messages.
+
+![Kafdrop cluster overview showing the three Kafka topics](docs/images/kafdrop_ui_main.png)
+
+![Kafdrop showing an expanded message from the samples-enriched topic](docs/images/kafdrop_ui_sensors_enriched.png)
+
+### Spark UI
+
+Use the Spark UI to inspect jobs, streaming batches, and query plans.
+
+## Default connections
 
 | Service                   | From your computer        | From containers                |
 | ------------------------- | ------------------------- | ------------------------------ |
@@ -163,36 +287,22 @@ Details**. The **Final Plan** showed `InMemoryTableScan` beneath
 | RustFS S3                 | `http://localhost:9000`   | `http://rustfs:9000`           |
 | Hive Metastore (optional) | `thrift://localhost:9083` | `thrift://hive-metastore:9083` |
 
-Host ports can be changed in `.env`. The `spark` bucket is created automatically.
+The host port defaults come from [`.env.example`](.env.example). To change a port,
+edit `.env` and rerun the Compose startup command for your stack. The `spark`
+bucket is created automatically.
+The Compose stack is for local development. Published ports bind to `127.0.0.1`,
+and Kafka uses plaintext.
 
 See [support and troubleshooting](docs/SUPPORT.md) for missing-bucket errors and creation steps.
 
-## Optional Hive tables
+## Linting and type checking
 
-If you started the stack with Hive in [Setup](#setup), register the dimensions
-after generating them. Hive initializes its PostgreSQL schema on first startup
-with an empty volume.
+In the [dev container](#vs-code-dev-container), use `/opt/venv/bin/python` as the
+interpreter and notebook kernel. Pylance provides autocomplete and hover
+documentation. Ruff formats, sorts imports, and removes unused imports on save.
+Pylint handles general linting.
 
-```bash
-bash scripts/run.sh hive-dimensions
-```
-
-`hive-dimensions` registers external tables over the existing Parquet files.
-You can then run `SELECT * FROM default.cars` in a Spark session in JupyterLab.
-
-Regenerating the dimensions overwrites the same Parquet locations. In an open
-Spark session, run `REFRESH TABLE default.cars` (and the other tables as needed)
-after a refresh to invalidate cached file metadata. If you move the files by
-changing `DIMENSIONS_S3_PATH`, update the registered table locations in Hive too.
-
-## VS Code
-
-Install the recommended extensions and run **Dev Containers: Reopen in Container**.
-Use `/opt/venv/bin/python` as the interpreter and notebook kernel. Pylance provides
-autocomplete and hover documentation. Ruff formats, sorts imports, and removes
-unused imports on save; Pylint handles general linting.
-
-Run the checks from the container terminal (or locally after `uv sync`):
+Run the checks from the container terminal.
 
 ```bash
 uv run --locked ruff format --check src docker
@@ -200,38 +310,16 @@ uv run --locked pylint 'src/**/*.py' 'docker/*.py'
 uv run --locked pyright
 ```
 
-## Runtime image and security checks
+## Docker images
 
-Compose uses the `pyspark-dev` target, which includes JupyterLab, Git, and the
-`dev` dependency group. The default Docker build uses the `pyspark` runtime
-target, which excludes notebooks, lint/type-check tools, Node.js, and uv.
+`docker compose up -d --build` builds `pyspark-dev` with JupyterLab and the
+development tools used in the local setup.
 
-The runtime image starts `sensor-enrichment` by default. Override its command
-with `dimensions`, `sensor-generator`, `alerting-detection`, or `alerting-counter`
-to run another app.
-These commands are installed from `[project.scripts]` and are also used by the shell launcher.
+### Docker Desktop resources
 
-```bash
-docker build --pull --no-cache -t spark-kafka-project-pyspark:runtime .
-docker build --pull --no-cache --target hive-metastore \
-  -t spark-kafka-project-metastore:dev .
-docker scout cves --only-severity critical,high spark-kafka-project-pyspark:runtime
-docker scout cves --only-severity critical,high spark-kafka-project-metastore:dev
-```
+I used these Docker Desktop resource settings on my computer:
 
-See [security notes](docs/security.md) for compatibility constraints and remaining
-upstream vulnerabilities.
-
-## Stop
-
-```bash
-docker compose down
-```
-
-Use the Hive override to stop a Hive-enabled stack.
-
-```bash
-docker compose -f docker-compose.yaml -f compose.hive.yaml down
-```
-
-Data persists in Docker volumes. Adding `--volumes` deletes that data.
+- CPUs - 8
+- Memory - 16 GiB
+- Swap - 4 GiB
+- Disk usage limit - 521.4 GiB
