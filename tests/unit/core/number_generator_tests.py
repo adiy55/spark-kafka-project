@@ -16,15 +16,15 @@ def test_requested_length_valid(digits: int) -> None:
 
 
 @pytest.mark.parametrize("digits", [0, int(-1.5), -10_000])
-def test_random_digits_generator_rejects_value(digits) -> None:
+def test_random_digits_generator_rejects_value(digits: int) -> None:
     with pytest.raises(ValueError):
         RandomDigitsGenerator(digits)
 
 
 @pytest.mark.parametrize("digits", [None, True, False, -1.5, "101"])
-def test_random_digits_generator_rejects_type(digits) -> None:
+def test_random_digits_generator_rejects_type(digits: object) -> None:
     with pytest.raises(TypeError):
-        RandomDigitsGenerator(digits)
+        RandomDigitsGenerator(digits)  # pyright: ignore[reportArgumentType]
 
 
 @pytest.mark.parametrize("digits", [1, 7, 9])

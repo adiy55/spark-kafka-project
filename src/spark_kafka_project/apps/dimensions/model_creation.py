@@ -5,7 +5,7 @@ from spark_kafka_project.schemas.dimensions import CAR_COLORS_SCHEMA, CAR_MODELS
 
 
 class ModelCreation:
-    def __init__(self, spark_session: SparkSession, settings: Settings):
+    def __init__(self, spark_session: SparkSession, settings: Settings) -> None:
         self._spark = spark_session
         self._settings = settings
 

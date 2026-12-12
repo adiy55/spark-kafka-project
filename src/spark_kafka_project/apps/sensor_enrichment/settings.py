@@ -1,19 +1,24 @@
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Self
+
+from pydantic import model_validator
+
+from spark_kafka_project.core.settings import AppSettings
 
 
-class Settings(BaseSettings):
+class Settings(AppSettings):
     """Settings required to read, enrich, and publish sensor events."""
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
+    dimensions_s3_path: str
+    checkpoints_s3_path: str
+    kafka_bootstrap_servers: str
+    kafka_sensors_sample_topic: str
+    kafka_sensors_sample_enriched_topic: str
 
-    dimensions_s3_path: str = Field(min_length=1)
-    checkpoints_s3_path: str = Field(min_length=1)
-    kafka_bootstrap_servers: str = Field(min_length=1)
-    kafka_sensors_sample_topic: str = Field(min_length=1)
-    kafka_sensors_sample_enriched_topic: str = Field(min_length=1)
+    @model_validator(mode="after")
+    def validate_topics(self) -> Self:
+        if self.kafka_sensors_sample_topic == self.kafka_sensors_sample_enriched_topic:
+            raise ValueError("Kafka input and output topics must be different")
+        return self
 
     @property
     def car_models_path(self) -> str:

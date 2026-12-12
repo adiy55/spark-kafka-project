@@ -11,7 +11,7 @@ from spark_kafka_project.schemas.dimensions import CAR_SCHEMA
 
 
 class CarsGenerator:
-    def __init__(self, spark_session: SparkSession, settings: Settings):
+    def __init__(self, spark_session: SparkSession, settings: Settings) -> None:
         self._spark = spark_session
         self._settings = settings
 
@@ -35,7 +35,8 @@ class CarsGenerator:
             self._settings.cars_s3_path
         )
 
-    def _generate_car(self, car_id: int, driver_id: int) -> Row:
+    @staticmethod
+    def _generate_car(car_id: int, driver_id: int) -> Row:
         model_id = random.randint(1, 7)
         color_id = random.randint(1, 7)
 

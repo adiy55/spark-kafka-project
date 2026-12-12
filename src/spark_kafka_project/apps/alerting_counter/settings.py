@@ -1,18 +1,13 @@
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from spark_kafka_project.core.settings import AppSettings
 
 
-class Settings(BaseSettings):
+class Settings(AppSettings):
     """Settings required to read, enrich, and publish detected alerts."""
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
+    checkpoints_s3_path: str
 
-    checkpoints_s3_path: str = Field(min_length=1)
-
-    kafka_bootstrap_servers: str = Field(min_length=1)
-    kafka_alert_data_topic: str = Field(min_length=1)
+    kafka_bootstrap_servers: str
+    kafka_alert_data_topic: str
 
     @property
     def alert_counter_checkpoint_path(self) -> str:

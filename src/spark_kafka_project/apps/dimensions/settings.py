@@ -1,15 +1,10 @@
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from spark_kafka_project.core.settings import AppSettings
 
 
-class Settings(BaseSettings):
+class Settings(AppSettings):
     """Only the storage settings required to create dimensions."""
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
-
-    dimensions_s3_path: str = Field(min_length=1)
+    dimensions_s3_path: str
 
     @property
     def car_models_s3_path(self) -> str:

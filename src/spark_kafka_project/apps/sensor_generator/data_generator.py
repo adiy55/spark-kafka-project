@@ -17,7 +17,7 @@ class DataGenerator:
         self,
         spark_session: SparkSession,
         settings: Settings,
-    ):
+    ) -> None:
         self._spark = spark_session
         self._settings = settings
 
@@ -38,7 +38,7 @@ class DataGenerator:
 
         try:
             while True:
-                pending = []
+                pending: list[tuple[str, FutureRecordMetadata]] = []
                 for row in cars_list:
                     event_data = self._build_event_data(row)
                     future = producer.send(

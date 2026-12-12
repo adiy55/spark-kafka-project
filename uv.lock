@@ -1527,8 +1527,6 @@ dependencies = [
     { name = "kafka-python" },
     { name = "pydantic-settings" },
     { name = "pyspark" },
-    { name = "pyyaml" },
-    { name = "requests" },
 ]
 
 [package.dev-dependencies]
@@ -1541,7 +1539,6 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
     { name = "types-kafka-python" },
-    { name = "types-pyyaml" },
 ]
 notebook = [
     { name = "ipykernel" },
@@ -1554,8 +1551,6 @@ requires-dist = [
     { name = "kafka-python", specifier = "==2.3.2" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "pyspark", specifier = "==4.3.0" },
-    { name = "pyyaml", specifier = ">=6,<7" },
-    { name = "requests", specifier = ">=2.34,<3" },
 ]
 
 [package.metadata.requires-dev]
@@ -1568,7 +1563,6 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.14,<1" },
     { name = "types-kafka-python", specifier = "==2.3.2.20260807" },
-    { name = "types-pyyaml", specifier = ">=6,<7" },
 ]
 notebook = [
     { name = "ipykernel", specifier = ">=7,<8" },
@@ -1657,15 +1651,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/68/1f/652405776de1f067f91f8fff3ec5918a32ddeb9695a39c01103fc83c05be/types_kafka_python-2.3.2.20260807.tar.gz", hash = "sha256:159beec7d517d4b1cf69f060f8438b077598ace39e47190ea89abd86655a882f", size = 38066, upload-time = "2026-08-07T04:17:21.34Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a6/88/6787f5afab5f8296bbd19560e522fd25489ba04292ace6b80443afb73697/types_kafka_python-2.3.2.20260807-py3-none-any.whl", hash = "sha256:8e6bbba2faf68d427c4cf4399833cf13a92607445e6d8c510ea70794d8d4efcb", size = 70563, upload-time = "2026-08-07T04:17:20.289Z" },
-]
-
-[[package]]
-name = "types-pyyaml"
-version = "6.0.12.20261122"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3d/fe/e4d32b089d06f3b5d2f3f1909b1cb450ce2e18ea6e2c1863d2b29ad0090e/types_pyyaml-6.0.12.20261122.tar.gz", hash = "sha256:7fa577c893a1db255cbb02320884ffcb97b7a219fe515bec6c5f15d5d3af41ed", size = 19093, upload-time = "2026-11-22T08:57:28.481Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/71/8dc5553ca25c3a4799ce789f8300d2c3933d427585222c431c77450ed60d/types_pyyaml-6.0.12.20261122-py3-none-any.whl", hash = "sha256:689fbbe883b60471166dede9dba6ac0dbdbcf0ea98062d7ec195430f5bbdb009", size = 21356, upload-time = "2026-11-22T08:57:27.509Z" },
 ]
 
 [[package]]

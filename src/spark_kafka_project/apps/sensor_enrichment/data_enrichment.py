@@ -82,7 +82,7 @@ class DataEnrichment:
 
         return query
 
-    def _get_cars_joined(self):
+    def _get_cars_joined(self) -> DataFrame:
         car_models_df = self._spark.read.schema(CAR_MODELS_SCHEMA).parquet(
             self._settings.car_models_path
         )

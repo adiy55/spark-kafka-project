@@ -7,7 +7,7 @@ ASSUMPTION: The numbers generated do not have leading zeros! This is because the
 
 
 class RandomNumberGenerator:
-    def __init__(self, min: int, max: int, seed: int = 42):
+    def __init__(self, min: int, max: int, seed: int = 42) -> None:
         self._rng = random.Random(seed)
         self._min = min
         self._max = max
@@ -24,7 +24,7 @@ class RandomDigitsGenerator(RandomNumberGenerator):
         seed (int): Seed used to reproduce the same sequence.
     """
 
-    def __init__(self, digits: int, seed: int = 42):
+    def __init__(self, digits: int, seed: int = 42) -> None:
         if not isinstance(digits, int) or isinstance(digits, bool):
             raise TypeError(
                 f"Expected an integer, got {digits=} ({type(digits).__name__})"
@@ -50,7 +50,7 @@ class UniqueDigitsGenerator(RandomDigitsGenerator):
             of integers with the specified number of digits.
     """
 
-    def __init__(self, digits: int, seed: int = 42, max_ids: int = 10_000):
+    def __init__(self, digits: int, seed: int = 42, max_ids: int = 10_000) -> None:
         super().__init__(digits=digits, seed=seed)
 
         # sample creates a pool of unique IDs
